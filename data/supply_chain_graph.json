@@ -1,0 +1,89 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2026-12-23T18:00:00Z",
+  "description": "Static institutional supply-chain dependency graph mapping upstream suppliers to downstream exposed tickers.",
+  "edges": [
+    {
+      "supplier": "TSM",
+      "customer": "NVDA",
+      "relationship": "CoWoS-L advanced packaging & N4P/N3 wafer fabrication",
+      "revenue_exposure_pct": 0.68,
+      "criticality": "critical",
+      "lag_days": 45
+    },
+    {
+      "supplier": "TSM",
+      "customer": "AMD",
+      "relationship": "MI350/EPYC wafer fabrication & CoWoS packaging",
+      "revenue_exposure_pct": 0.54,
+      "criticality": "critical",
+      "lag_days": 60
+    },
+    {
+      "supplier": "TSM",
+      "customer": "AAPL",
+      "relationship": "A-series & M-series N3E/N2 SoC foundry",
+      "revenue_exposure_pct": 0.72,
+      "criticality": "critical",
+      "lag_days": 30
+    },
+    {
+      "supplier": "ASML",
+      "customer": "TSM",
+      "relationship": "EUV & High-NA EUV lithography systems",
+      "revenue_exposure_pct": 0.85,
+      "criticality": "critical",
+      "lag_days": 120
+    },
+    {
+      "supplier": "ASML",
+      "customer": "INTC",
+      "relationship": "High-NA EUV tools for 18A/14A foundry nodes",
+      "revenue_exposure_pct": 0.62,
+      "criticality": "high",
+      "lag_days": 150
+    },
+    {
+      "supplier": "MU",
+      "customer": "NVDA",
+      "relationship": "HBM3e/HBM4 high-bandwidth memory stacks",
+      "revenue_exposure_pct": 0.31,
+      "criticality": "high",
+      "lag_days": 30
+    },
+    {
+      "supplier": "MU",
+      "customer": "AMD",
+      "relationship": "HBM3e memory supply for Instinct accelerators",
+      "revenue_exposure_pct": 0.28,
+      "criticality": "high",
+      "lag_days": 35
+    },
+    {
+      "supplier": "NVDA",
+      "customer": "MSFT",
+      "relationship": "AI GPU rack supply for Azure data-center expansion",
+      "revenue_exposure_pct": 0.44,
+      "criticality": "high",
+      "lag_days": 45
+    },
+    {
+      "supplier": "AMD",
+      "customer": "MSFT",
+      "relationship": "Secondary AI accelerator & server CPU supply",
+      "revenue_exposure_pct": 0.19,
+      "criticality": "medium",
+      "lag_days": 60
+    }
+  ],
+  "watchlist": [
+    {"ticker": "NVDA", "sector": "Semiconductors", "max_hedging_delta": 0.35, "max_divergence_severity": 0.60, "position_weight": 0.22},
+    {"ticker": "MSFT", "sector": "Cloud / AI Hyperscaler", "max_hedging_delta": 0.30, "max_divergence_severity": 0.60, "position_weight": 0.20},
+    {"ticker": "AAPL", "sector": "Consumer Technology", "max_hedging_delta": 0.30, "max_divergence_severity": 0.65, "position_weight": 0.18},
+    {"ticker": "TSM", "sector": "Foundry", "max_hedging_delta": 0.25, "max_divergence_severity": 0.55, "position_weight": 0.14},
+    {"ticker": "AMD", "sector": "Semiconductors", "max_hedging_delta": 0.35, "max_divergence_severity": 0.60, "position_weight": 0.10},
+    {"ticker": "MU", "sector": "Memory", "max_hedging_delta": 0.35, "max_divergence_severity": 0.65, "position_weight": 0.08},
+    {"ticker": "ASML", "sector": "WFE Lithography", "max_hedging_delta": 0.30, "max_divergence_severity": 0.60, "position_weight": 0.05},
+    {"ticker": "INTC", "sector": "IDM / Foundry", "max_hedging_delta": 0.25, "max_divergence_severity": 0.55, "position_weight": 0.03}
+  ]
+}

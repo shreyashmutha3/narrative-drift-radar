@@ -1,0 +1,33 @@
+# Core API & Configuration
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.9.0
+pydantic-settings>=2.6.0
+python-dotenv>=1.0.1
+httpx>=0.27.0
+
+# MCP Server (Official Python SDK)
+mcp>=1.2.0
+
+# Retrieval & Vector Storage
+chromadb>=0.5.20
+rank-bm25>=0.2.2
+numpy>=1.26.0
+pypdf>=5.0.0
+
+# Free Live Data Connectors (zero-cost with automatic offline fallback)
+feedparser>=6.0.11
+ddgs>=9.0.0
+yfinance>=0.2.50
+
+# Optional Cross-Encoder Reranking (skipped automatically when USE_MOCK_RERANKER=true)
+# sentence-transformers>=3.2.0
+
+# Optional LLM Provider SDKs (httpx REST fallback built in so zero extra SDKs required)
+# openai>=1.55.0
+# google-genai>=0.3.0
+# anthropic>=0.39.0
+
+# Testing & Quality
+pytest>=8.3.0
+pytest-asyncio>=0.24.0

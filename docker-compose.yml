@@ -1,0 +1,35 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: narrative-drift-radar-api
+    env_file:
+      - .env.example
+    environment:
+      - APP_ENV=production
+      - LLM_PROVIDER=${LLM_PROVIDER:-mock}
+      - USE_MOCK_RERANKER=${USE_MOCK_RERANKER:-true}
+      - REFERENCE_NOW=${REFERENCE_NOW:-}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: narrative-drift-radar-mcp
+    env_file:
+      - .env.example
+    environment:
+      - APP_ENV=production
+      - LLM_PROVIDER=${LLM_PROVIDER:-mock}
+      - USE_MOCK_RERANKER=${USE_MOCK_RERANKER:-true}
+    volumes:
+      - ./data:/app/data
+    command: ["python", "-m", "app.mcp_server.server"]
+    stdin_open: true
+    profiles: ["mcp"]

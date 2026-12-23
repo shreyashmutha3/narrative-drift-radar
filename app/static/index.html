@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Narrative Drift &amp; Contradiction Radar — Institutional Terminal</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #0f1624;
+      --surface-2: #151e30;
+      --border: #1f2b44;
+      --border-soft: #182338;
+      --text: #e6ecf5;
+      --muted: #8b9bb8;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.14);
+      --slate: #64748b;
+      --slate-soft: rgba(100, 116, 139, 0.18);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 12% 0%, #101b32 0%, var(--bg) 42%);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      position: sticky; top: 0; z-index: 40;
+      backdrop-filter: blur(12px);
+      background: rgba(9, 13, 22, 0.86);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .pulse-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18);
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand span { font-size: 11px; color: var(--muted); display: block; font-family: var(--mono); }
+    .status-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      font-family: var(--mono); font-size: 11px;
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pill strong { color: var(--text); font-weight: 600; }
+    .pill.live { color: var(--green); border-color: rgba(16,185,129,0.4); background: var(--green-soft); }
+    .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 8px;
+      padding: 8px 14px; font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-ghost {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .btn-approve { background: var(--green); color: #052e22; }
+    .btn-reject { background: transparent; border: 1px solid rgba(239,68,68,0.5); color: #fca5a5; }
+    .btn-reject:hover { background: var(--red-soft); }
+    main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 60px; display: grid; gap: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      border-bottom: 1px solid var(--border-soft); padding-bottom: 10px;
+    }
+    .panel-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .panel-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .card.verdict-STRUCTURAL_CATALYST { border-left: 3px solid var(--green); }
+    .card.verdict-SHORT_TERM_SWING { border-left: 3px solid var(--amber); }
+    .card.verdict-NOISE_OR_HYPE { border-left: 3px solid var(--slate); }
+    .card.verdict-UNPRICED_ANOMALY { border-left: 3px solid var(--red); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      font-family: var(--mono); font-size: 10px; font-weight: 700;
+      padding: 3px 8px; border-radius: 6px; letter-spacing: 0.03em;
+      text-transform: uppercase; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .badge-STRUCTURAL_CATALYST, .badge-confirmed, .badge-approved { background: var(--green-soft); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+    .badge-SHORT_TERM_SWING, .badge-priced_in_absorption, .badge-pending { background: var(--amber-soft); color: #fcd34d; border: 1px solid rgba(245,158,11,0.35); }
+    .badge-NOISE_OR_HYPE, .badge-neutral { background: var(--slate-soft); color: #cbd5e1; border: 1px solid rgba(100,116,139,0.4); }
+    .badge-UNPRICED_ANOMALY, .badge-unpriced_anomaly, .badge-rejected { background: var(--red-soft); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+    .badge-primary { background: var(--accent-soft); color: #93c5fd; border: 1px solid rgba(59,130,246,0.35); }
+    .badge-ripple { background: var(--purple-soft); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.35); }
+    .score-wrap { display: flex; flex-direction: column; gap: 4px; }
+    .score-label { font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+    .bar { height: 6px; border-radius: 999px; background: #0c1220; overflow: hidden; border: 1px solid var(--border-soft); }
+    .bar > div { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+    .bar-green > div { background: linear-gradient(90deg, #059669, #34d399); }
+    .bar-amber > div { background: linear-gradient(90deg, #d97706, #fbbf24); }
+    .bar-red > div { background: linear-gradient(90deg, #dc2626, #f87171); }
+    .bar-slate > div { background: #64748b; }
+    .headline { font-weight: 600; font-size: 13px; color: var(--text); }
+    .muted { color: var(--muted); font-size: 12px; }
+    .mono { font-family: var(--mono); }
+    .cite-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cite-link {
+      font-family: var(--mono); font-size: 10px;
+      color: #93c5fd; text-decoration: none;
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      padding: 2px 7px; border-radius: 5px;
+    }
+    .cite-link:hover { background: rgba(59, 130, 246, 0.2); }
+    input, textarea, select {
+      background: #0b111e; color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 11px; font-family: inherit; font-size: 13px; outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(59,130,246,0.18); }
+    .input-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .input-row input { flex: 1; min-width: 140px; }
+    .chip {
+      font-family: var(--mono); font-size: 11px; padding: 3px 9px; border-radius: 6px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+    .metrics-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 640px) { .metrics-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: #0b111e; border: 1px solid var(--border-soft); border-radius: 9px; padding: 10px; }
+    .kpi .k { font-size: 10px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; }
+    .kpi .v { font-size: 17px; font-weight: 700; font-family: var(--mono); margin-top: 2px; }
+    .pos { color: #34d399; }
+    .neg { color: #f87171; }
+    .brief-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 780px) { .brief-cols { grid-template-columns: 1fr; } }
+    .brief-box { background: #0b111e; border: 1px solid var(--border-soft); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .brief-box.bull { border-top: 2px solid var(--green); }
+    .brief-box.bear { border-top: 2px solid var(--red); }
+    .point { font-size: 12px; border-bottom: 1px solid var(--border-soft); padding-bottom: 7px; }
+    .point:last-child { border-bottom: none; padding-bottom: 0; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 60;
+      background: var(--surface-2); border: 1px solid var(--accent);
+      color: var(--text); padding: 10px 16px; border-radius: 10px;
+      font-size: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+      display: none;
+    }
+    .empty { color: var(--muted); font-size: 12px; font-style: italic; padding: 12px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="pulse-dot"></div>
+      <div>
+        <h1>Narrative Drift &amp; Contradiction Radar</h1>
+        <span>BI-TEMPORAL HYBRID RAG · HYPE-VS-REALITY 3-GATE ANALYZER · FASTMCP</span>
+      </div>
+    </div>
+    <div class="status-strip">
+      <span class="pill" id="pill-mode">Mode: <strong>Loading...</strong></span>
+      <span class="pill" id="pill-backend">Vector: <strong>-</strong></span>
+      <span class="pill" id="pill-chunks">Chunks: <strong>0</strong></span>
+      <span class="pill" id="pill-claims">Claims: <strong>0</strong></span>
+      <span class="pill" id="pill-pending">Pending HITL: <strong>0</strong></span>
+      <button class="btn btn-ghost" onclick="refreshAll()">↻ Refresh All</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. LIVE TRENDING RADAR -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">📡 Live Trending Radar <span class="panel-sub">GET /trending?limit=8</span></div>
+          <div class="muted">3-gate verification ranks structural catalysts above unverified noise &amp; hype.</div>
+        </div>
+        <div class="input-row">
+          <input id="trending-topic" value="markets" placeholder="Topic or ticker (markets, NVDA, India)..." style="width:200px" />
+          <button class="btn" id="btn-trending" onclick="loadTrending()">Scan Trending</button>
+        </div>
+      </div>
+      <div id="trending-grid" class="grid-cards">
+        <div class="empty">Click "Scan Trending" to run the 3-gate Hype vs. Reality Radar.</div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <!-- 2. TICKER DEEP DIVE -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">📊 Ticker Deep Dive <span class="panel-sub">GET /analyze/{ticker}</span></div>
+            <div class="muted">Live/cached quote, 20-day volume ratio, narrative drift &amp; divergence check.</div>
+          </div>
+        </div>
+        <div class="input-row">
+          <input id="ticker-input" value="NVDA" placeholder="NVDA, AAPL, TSM, RELIANCE.NS..." />
+          <button class="btn" id="btn-analyze" onclick="analyzeTicker()">Analyze Ticker</button>
+        </div>
+        <div class="row" style="justify-content:flex-start">
+          <button class="chip" onclick="quickTicker('NVDA')">NVDA</button>
+          <button class="chip" onclick="quickTicker('TSM')">TSM</button>
+          <button class="chip" onclick="quickTicker('MSFT')">MSFT</button>
+          <button class="chip" onclick="quickTicker('AAPL')">AAPL</button>
+          <button class="chip" onclick="quickTicker('INTC')">INTC</button>
+          <button class="chip" onclick="quickTicker('MU')">MU</button>
+          <button class="chip" onclick="quickTicker('RELIANCE.NS')">RELIANCE.NS</button>
+        </div>
+        <div id="ticker-result"><div class="empty">Select or enter a ticker to inspect drift &amp; price reality.</div></div>
+      </section>
+
+      <!-- 3. FACT-CHECK CLAIM BOX -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">🔍 Fact-Check Claim Box <span class="panel-sub">POST /research</span></div>
+            <div class="muted">Cross-verify any rumor via DuckDuckGo Web RAG + bi-temporal Hybrid RAG.</div>
+          </div>
+        </div>
+        <textarea id="claim-input" rows="2" placeholder="e.g., TSMC cut Q1 CoWoS-L wafer output outlook by 6%">TSMC cut Q1 CoWoS-L wafer output outlook by 6%</textarea>
+        <div class="input-row">
+          <input id="claim-ticker" placeholder="Optional ticker hint (e.g., TSM)" />
+          <button class="btn" id="btn-research" onclick="researchClaim()">Fact-Check Claim</button>
+        </div>
+        <div id="research-result"><div class="empty">Submit a market claim or rumor to run 3-gate verification.</div></div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <!-- 4. ADVERSARIAL BULL / BEAR BRIEF -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">⚖ Adversarial Bull / Bear Brief <span class="panel-sub">GET /brief/latest</span></div>
+            <div class="muted">Parallel read-only synthesis with strict [source | ticker | YYYY-MM-DD] verifier.</div>
+          </div>
+          <button class="btn btn-ghost" id="btn-brief" onclick="loadBrief(true)">Regenerate Brief</button>
+        </div>
+        <div id="brief-container"><div class="empty">Loading latest adversarial brief...</div></div>
+      </section>
+
+      <!-- 5. HUMAN-IN-THE-LOOP APPROVALS -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">🛡 Human-in-the-Loop Approvals <span class="panel-sub">GET /approvals · POST /approve/{id}</span></div>
+            <div class="muted">High-severity divergence escalations &amp; alerts require explicit PM sign-off.</div>
+          </div>
+          <button class="btn btn-ghost" onclick="loadApprovals()">↻ Refresh Queue</button>
+        </div>
+        <div id="approvals-container"><div class="empty">Loading approval queue...</div></div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+    function toast(msg, isErr = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.borderColor = isErr ? "var(--red)" : "var(--green)";
+      el.style.display = "block";
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { el.style.display = "none"; }, 3200);
+    }
+
+    function scoreBarClass(verdict) {
+      if (verdict === "STRUCTURAL_CATALYST") return "bar-green";
+      if (verdict === "UNPRICED_ANOMALY") return "bar-red";
+      if (verdict === "SHORT_TERM_SWING") return "bar-amber";
+      return "bar-slate";
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/health");
+        const d = await res.json();
+        document.getElementById("pill-backend").innerHTML = `Vector: <strong>${esc(d.vector_backend)}</strong>`;
+        document.getElementById("pill-chunks").innerHTML = `Chunks: <strong>${d.indexed_chunks}</strong>`;
+        document.getElementById("pill-claims").innerHTML = `Claims: <strong>${d.claims_count}</strong>`;
+        document.getElementById("pill-pending").innerHTML = `Pending HITL: <strong>${d.pending_approvals}</strong>`;
+      } catch (e) {
+        toast("Failed to reach /health", true);
+      }
+    }
+
+    async function loadTrending() {
+      const btn = document.getElementById("btn-trending");
+      const topic = document.getElementById("trending-topic").value.trim() || "markets";
+      const grid = document.getElementById("trending-grid");
+      btn.disabled = true; btn.textContent = "Scanning...";
+      try {
+        const res = await fetch(`/trending?topic=${encodeURIComponent(topic)}&limit=8`);
+        const d = await res.json();
+        const modePill = document.getElementById("pill-mode");
+        if (d.live_data_used) {
+          modePill.className = "pill live";
+          modePill.innerHTML = "Feed: <strong>LIVE RSS</strong>";
+        } else {
+          modePill.className = "pill";
+          modePill.innerHTML = "Feed: <strong>OFFLINE FIXTURE</strong>";
+        }
+        if (!d.items || !d.items.length) {
+          grid.innerHTML = `<div class="empty">No trending items returned.</div>`;
+          return;
+        }
+        grid.innerHTML = d.items.map((item) => {
+          const links = (item.citations || []).slice(0, 3).map((cit, idx) => {
+            const url = (item.supporting_urls && item.supporting_urls[idx]) || "";
+            return url
+              ? `<a class="cite-link" href="${esc(url)}" target="_blank" rel="noopener">${esc(cit)} ↗</a>`
+              : `<span class="cite-link">${esc(cit)}</span>`;
+          }).join("");
+          return `
+            <article class="card verdict-${esc(item.impact_verdict)}">
+              <div class="row">
+                <span class="badge badge-${esc(item.impact_verdict)}">${esc(item.impact_verdict.replace(/_/g, " "))}</span>
+                <span class="mono" style="font-size:12px;font-weight:700">${esc(item.ticker)}</span>
+              </div>
+              <div class="headline">${esc(item.headline)}</div>
+              <div class="score-wrap">
+                <div class="score-label">
+                  <span>Signal vs. Noise</span>
+                  <strong>${item.signal_vs_noise_score} / 100</strong>
+                </div>
+                <div class="bar ${scoreBarClass(item.impact_verdict)}">
+                  <div style="width:${item.signal_vs_noise_score}%"></div>
+                </div>
+              </div>
+              <div class="row">
+                <span class="badge ${item.primary_source_verified ? "badge-primary" : "badge-neutral"}">
+                  ${item.primary_source_verified ? "✓ Primary Verified" : "Unverified Source"}
+                </span>
+                <span class="mono muted" style="font-size:11px">${item.daily_change_pct !== null ? (item.daily_change_pct >= 0 ? "+" : "") + item.daily_change_pct.toFixed(2) + "%" : "N/A"} ${item.volume_ratio !== null ? "· " + item.volume_ratio.toFixed(2) + "x vol" : ""}</span>
+              </div>
+              <div class="cite-list">${links}</div>
+            </article>`;
+        }).join("");
+      } catch (e) {
+        grid.innerHTML = `<div class="empty">Error loading trending feed: ${esc(e)}</div>`;
+      } finally {
+        btn.disabled = false; btn.textContent = "Scan Trending";
+      }
+    }
+
+    function quickTicker(t) {
+      document.getElementById("ticker-input").value = t;
+      analyzeTicker();
+    }
+
+    async function analyzeTicker() {
+      const btn = document.getElementById("btn-analyze");
+      const ticker = (document.getElementById("ticker-input").value || "NVDA").trim().toUpperCase();
+      const box = document.getElementById("ticker-result");
+      btn.disabled = true; btn.textContent = "Analyzing...";
+      try {
+        const res = await fetch(`/analyze/${encodeURIComponent(ticker)}`);
+        const d = await res.json();
+        const q = d.quote || {};
+        const drift = d.drift_summary || {};
+        const div = d.divergence;
+        const rc = d.reality_check || {};
+        const pct = typeof q.daily_change_pct === "number" ? q.daily_change_pct : null;
+        const volRatio = typeof q.volume_ratio === "number" ? q.volume_ratio : null;
+        const hDelta = typeof drift.hedging_delta === "number" ? drift.hedging_delta : 0;
+
+        box.innerHTML = `
+          <div class="card verdict-${esc(rc.impact_verdict || "SHORT_TERM_SWING")}">
+            <div class="row">
+              <div>
+                <span style="font-size:18px;font-weight:800" class="mono">${esc(d.ticker)}</span>
+                <span class="muted" style="margin-left:8px">${esc(q.company_name || "")}</span>
+              </div>
+              <div class="row">
+                ${div ? `<span class="badge badge-${esc(div.classification)}">${esc(div.classification.replace(/_/g, " "))}</span>` : ""}
+                <span class="badge badge-neutral">${esc(d.data_source)}</span>
+              </div>
+            </div>
+            <div class="metrics-grid">
+              <div class="kpi"><div class="k">Price</div><div class="v">${q.price ? "$" + q.price.toFixed(2) : "N/A"}</div></div>
+              <div class="kpi"><div class="k">Daily Move</div><div class="v ${pct >= 0 ? "pos" : "neg"}">${pct !== null ? (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%" : "N/A"}</div></div>
+              <div class="kpi"><div class="k">Vol vs 20d Avg</div><div class="v">${volRatio !== null ? volRatio.toFixed(2) + "x" : "N/A"}</div></div>
+              <div class="kpi"><div class="k">Hedging Delta</div><div class="v ${hDelta > 0.25 ? "neg" : "pos"}">${(hDelta >= 0 ? "+" : "") + hDelta.toFixed(2)}</div></div>
+            </div>
+            <div class="muted">${esc(rc.price_reaction_summary || "")}</div>
+            <div class="brief-box" style="font-size:12px">
+              <strong style="color:#93c5fd">3-Part Plain-English Reality Check (${rc.signal_vs_noise_score ?? 0}/100)</strong>
+              <div>${esc(rc.plain_english_explanation || "")}</div>
+            </div>
+            <div class="row">
+              <span class="muted mono" style="font-size:11px">RSI-14: ${q.rsi_14 ?? "N/A"} · MA20: ${q.ma20 ?? "N/A"} · MA50: ${q.ma50 ?? "N/A"} · MA200: ${q.ma200 ?? "N/A"}</span>
+            </div>
+            ${div && div.auto_queued_approval_id ? `<div class="badge badge-UNPRICED_ANOMALY">⚠ Auto-queued HITL alert: ${esc(div.auto_queued_approval_id)}</div>` : ""}
+          </div>`;
+        loadApprovals();
+        loadHealth();
+      } catch (e) {
+        box.innerHTML = `<div class="empty">Error analyzing ticker: ${esc(e)}</div>`;
+      } finally {
+        btn.disabled = false; btn.textContent = "Analyze Ticker";
+      }
+    }
+
+    async function researchClaim() {
+      const btn = document.getElementById("btn-research");
+      const claim = document.getElementById("claim-input").value.trim();
+      const ticker = document.getElementById("claim-ticker").value.trim() || null;
+      const box = document.getElementById("research-result");
+      if (claim.length < 5) { toast("Enter at least 5 characters to fact-check", true); return; }
+      btn.disabled = true; btn.textContent = "Verifying...";
+      try {
+        const res = await fetch("/research", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ claim, ticker }),
+        });
+        const d = await res.json();
+        const webLinks = (d.web_evidence || []).map((w) =>
+          `<a class="cite-link" href="${esc(w.url)}" target="_blank" rel="noopener">${w.is_primary_source ? "★ " : ""}${esc(w.publisher)} ↗</a>`
+        ).join("");
+        const cites = (d.citations || []).map((c) => `<span class="cite-link">${esc(c)}</span>`).join("");
+
+        box.innerHTML = `
+          <div class="card verdict-${esc(d.impact_verdict)}">
+            <div class="row">
+              <span class="badge badge-${esc(d.impact_verdict)}">${esc(d.impact_verdict.replace(/_/g, " "))}</span>
+              <span class="badge ${d.primary_source_verified ? "badge-primary" : "badge-neutral"}">
+                ${d.primary_source_verified ? "✓ Primary Verified" : "Unverified"} · ${d.signal_vs_noise_score}/100
+              </span>
+            </div>
+            <div class="brief-box" style="font-size:12px;white-space:pre-line">${esc(d.rag_answer)}</div>
+            <div class="muted">${esc(d.plain_english_explanation)}</div>
+            <div class="cite-list">${webLinks}${cites}</div>
+          </div>`;
+      } catch (e) {
+        box.innerHTML = `<div class="empty">Error researching claim: ${esc(e)}</div>`;
+      } finally {
+        btn.disabled = false; btn.textContent = "Fact-Check Claim";
+      }
+    }
+
+    async function loadBrief(refresh = false) {
+      const btn = document.getElementById("btn-brief");
+      const box = document.getElementById("brief-container");
+      btn.disabled = true;
+      try {
+        const res = await fetch(`/brief/latest?refresh=${refresh ? "true" : "false"}`);
+        const d = await res.json();
+        const bull = (d.bull_case || []).map((p) =>
+          `<div class="point">${esc(p.claim)} <span class="cite-link">${esc(p.citation)}</span></div>`
+        ).join("") || `<div class="empty">No verified bull points.</div>`;
+        const bear = (d.bear_case || []).map((p) =>
+          `<div class="point">${esc(p.claim)} <span class="cite-link">${esc(p.citation)}</span></div>`
+        ).join("") || `<div class="empty">No verified bear points.</div>`;
+        const convPct = Math.round((d.conviction_score || 0) * 100);
+        const ripples = (d.ripple_alerts || []).slice(0, 3).map((r) =>
+          `<span class="badge badge-ripple">${esc(r.supplier)} → ${esc(r.downstream_ticker)} (${esc(r.criticality)})</span>`
+        ).join(" ");
+
+        box.innerHTML = `
+          <div class="score-wrap">
+            <div class="score-label">
+              <span>Conviction Score · Contradictions: <strong>${(d.contradictions_found || []).length}</strong> · Dropped Uncited: <strong>${d.dropped_unverified_claims}</strong></span>
+              <strong>${convPct}%</strong>
+            </div>
+            <div class="bar ${convPct >= 60 ? "bar-green" : convPct >= 35 ? "bar-amber" : "bar-red"}">
+              <div style="width:${convPct}%"></div>
+            </div>
+          </div>
+          <div class="brief-cols">
+            <div class="brief-box bull"><strong style="color:#6ee7b7">▲ Bull Case (${(d.bull_case || []).length})</strong>${bull}</div>
+            <div class="brief-box bear"><strong style="color:#fca5a5">▼ Bear / Red-Team (${(d.bear_case || []).length})</strong>${bear}</div>
+          </div>
+          <div class="card" style="padding:10px 12px">
+            <div style="font-size:11px" class="mono muted">INVALIDATION TRIGGER</div>
+            <div style="font-size:12px">${esc(d.invalidation_trigger)}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${ripples}</div>
+          </div>`;
+      } catch (e) {
+        box.innerHTML = `<div class="empty">Error loading brief: ${esc(e)}</div>`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function loadApprovals() {
+      const box = document.getElementById("approvals-container");
+      try {
+        const res = await fetch("/approvals");
+        const items = await res.json();
+        if (!items.length) {
+          box.innerHTML = `<div class="empty">No alerts queued yet. Analyze NVDA or INTC to trigger a divergence escalation.</div>`;
+          return;
+        }
+        box.innerHTML = items.slice(0, 8).map((a) => `
+          <div class="card">
+            <div class="row">
+              <div class="row">
+                <span class="mono" style="font-weight:700">${esc(a.ticker)}</span>
+                <span class="badge badge-${esc(a.status)}">${esc(a.status)}</span>
+                <span class="badge badge-neutral">sev ${(a.severity || 0).toFixed(2)}</span>
+              </div>
+              <span class="mono muted" style="font-size:10px">${esc(a.approval_id)}</span>
+            </div>
+            <div style="font-size:12px">${esc(a.rationale)}</div>
+            ${a.status === "pending"
+              ? `<div class="row" style="justify-content:flex-end">
+                  <button class="btn btn-reject" onclick="resolveApproval('${esc(a.approval_id)}','rejected')">Reject</button>
+                  <button class="btn btn-approve" onclick="resolveApproval('${esc(a.approval_id)}','approved')">Approve</button>
+                </div>`
+              : `<div class="muted mono" style="font-size:11px">Note: ${esc(a.reviewer_note || "Resolved")}</div>`
+            }
+          </div>`).join("");
+      } catch (e) {
+        box.innerHTML = `<div class="empty">Error loading approvals: ${esc(e)}</div>`;
+      }
+    }
+
+    async function resolveApproval(id, decision) {
+      try {
+        const res = await fetch(`/approve/${encodeURIComponent(id)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ decision, reviewer_note: `${decision} via Analyst Dashboard` }),
+        });
+        const d = await res.json();
+        if (!res.ok) { toast(d.detail || "Action failed", true); return; }
+        toast(`${id} marked ${decision.toUpperCase()}`);
+        loadApprovals();
+        loadHealth();
+      } catch (e) {
+        toast("Approval request failed", true);
+      }
+    }
+
+    function refreshAll() {
+      loadHealth();
+      loadTrending();
+      loadBrief(false);
+      loadApprovals();
+    }
+
+    refreshAll();
+    analyzeTicker();
+  </script>
+</body>
+</html>

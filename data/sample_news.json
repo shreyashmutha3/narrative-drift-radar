@@ -1,0 +1,200 @@
+[
+  {
+    "article_id": "art-nvda-20261202-01",
+    "headline": "NVIDIA Confirms Blackwell Rack Shipments Will Exceed 40,000 Units in Q4 with Gross Margins Above 74%",
+    "body": "During its investor technology briefing, NVIDIA management confirmed that Blackwell GB200 rack shipments will definitively exceed 40,000 units in Q4 FY27. CFO commentary reaffirmed gross margin guidance firmly above 74.2%, backed by strong hyperscaler demand and smooth supply ramp. Management reiterated full visibility into FY27 order backlog with zero material packaging bottlenecks.",
+    "tickers": ["NVDA"],
+    "publisher": "Reuters Institutional",
+    "event_time": "2026-12-02T14:30:00Z",
+    "ingested_time": "2026-12-02T14:45:00Z",
+    "url": "https://example.com/reuters/nvda-blackwell-q4-20261202",
+    "doc_type": "news"
+  },
+  {
+    "article_id": "art-nvda-20261215-01",
+    "headline": "NVIDIA Sees Sovereign AI Demand Pushing Data Center Revenue Run-Rate Higher",
+    "body": "NVIDIA executives stated that sovereign AI cloud buildouts across Europe and the Middle East will accelerate data center revenue growth through mid-2027. Analysts noted NVIDIA currently trades at a forward P/E of 44.6x with EBITDA margins exceeding 63%. Management maintained confident Q4 shipment targets.",
+    "tickers": ["NVDA"],
+    "publisher": "Bloomberg Markets",
+    "event_time": "2026-12-15T16:00:00Z",
+    "ingested_time": "2026-12-15T16:12:00Z",
+    "url": "https://example.com/bloomberg/nvda-sovereign-ai-20261215",
+    "doc_type": "news"
+  },
+  {
+    "article_id": "art-nvda-20261223-01",
+    "headline": "NVIDIA Flags Potential Blackwell Packaging Bottlenecks, Trims Informal Margin Tone",
+    "body": "In a late-day channel update, NVIDIA management cautioned that Blackwell GB200 shipment timelines may remain subject to advanced packaging bottlenecks and could potentially slip into early Q1. Executives hedged prior gross margin commentary, suggesting margins might soften toward 71% depending on yield stabilization. Investors should note this uncertainty contrasts with earlier definitive above-74% guidance.",
+    "tickers": ["NVDA"],
+    "publisher": "Financial Times",
+    "event_time": "2026-12-23T15:20:00Z",
+    "ingested_time": "2026-12-23T15:35:00Z",
+    "url": "https://example.com/ft/nvda-packaging-hedge-20261223",
+    "doc_type": "news"
+  },
+  {
+    "article_id": "art-tsm-20261204-01",
+    "headline": "TSMC Reaffirms CoWoS Expansion Schedule and Robust N3 Utilization",
+    "body": "Taiwan Semiconductor Manufacturing Co. confirmed that CoWoS packaging capacity expansion remains ahead of schedule for Q1 2027. Management reported N3 wafer utilization above 95% and reaffirmed full-year capital expenditure discipline.",
+    "tickers": ["TSM"],
+    "publisher": "Nikkei Asia",
+    "event_time": "2026-12-04T06:00:00Z",
+    "ingested_time": "2026-12-04T06:20:00Z",
+    "url": "https://example.com/nikkei/tsm-cowos-20261204",
+    "doc_type": "news"
+  },
+  {
+    "article_id": "art-tsm-20261223-01",
+    "headline": "TSMC Cuts Q1 CoWoS-L Wafer Output Outlook by 6% Amid Thermal-Cycling Yield Defects",
+    "body": "TSMC disclosed a sharp setback in its CoWoS-L advanced packaging line, cutting Q1 wafer output guidance by 6% due to thermal-cycling yield defects discovered during qualification. Management warned that remediation may delay high-volume shipments to major AI GPU and mobile SoC customers by four to six weeks. The foundry faces near-term utilization pressure.",
+    "tickers": ["TSM"],
+    "publisher": "Reuters Institutional",
+    "event_time": "2026-12-23T12:10:00Z",
+    "ingested_time": "2026-12-23T12:25:00Z",
+    "url": "https://example.com/reuters/tsm-cowos-yield-cut-20261223",
+    "doc_type": "filing"
+  },
+  {
+    "article_id": "art-asml-20261205-01",
+    "headline": "ASML Books Solid EUV Backlog as Foundry Customers Lock In 2027 Delivery Slots",
+    "body": "ASML Holding reported steady Q4 net bookings for low-NA and High-NA EUV lithography systems. Management reaffirmed FY27 revenue guidance supported by leading-edge node transitions in Taiwan and the United States.",
+    "tickers": ["ASML"],
+    "publisher": "WSJ Markets",
+    "event_time": "2026-12-05T09:00:00Z",
+    "ingested_time": "2026-12-05T09:15:00Z",
+    "url": "https://example.com/wsj/asml-euv-backlog-20261205",
+    "doc_type": "news"
+  },
+  {
+    "article_id": "art-asml-20261218-01",
+    "headline": "ASML Warns of High-NA EUV Export-License Delays Impacting Q1 Tool Shipments",
+    "body": "ASML warned investors that tightened export-license reviews could delay up to three High-NA EUV tool deliveries scheduled for Q1 2027. While full-year order backlog remains intact, management lowered near-term shipment visibility and highlighted macro regulatory sensitivity affecting foundry ramp schedules.",
+    "tickers": ["ASML"],
+    "publisher": "Bloomberg Markets",
+    "event_time": "2026-12-18T08:15:00Z",
+    "ingested_time": "2026-12-18T08:30:00Z",
+    "url": "https://example.com/bloomberg/asml-export-delay-20261218",
+    "doc_type": "news"
+  },
+  {
+    "article_id": "art-msft-20261210-01",
+    "headline": "Microsoft Accelerates Azure AI CapEx Run-Rate to $22B Quarterly on Enterprise Copilot Adoption",
+    "body": "Microsoft reaffirmed aggressive cloud infrastructure investment, raising quarterly Azure AI CapEx run-rate to $22B. Management confirmed enterprise Copilot seat expansion exceeded internal forecasts, driving sustained GPU cluster demand and expanding Azure operating leverage.",
+    "tickers": ["MSFT"],
+    "publisher": "CNBC Pro",
+    "event_time": "2026-12-10T14:00:00Z",
+    "ingested_time": "2026-12-10T14:15:00Z",
+    "url": "https://example.com/cnbc/msft-capex-20261210",
+    "doc_type": "news"
+  },
+  {
+    "article_id": "art-msft-20261222-01",
+    "headline": "Microsoft Receives Antitrust Subpoena on Cloud Bundling, Defers Two Data-Center Leases",
+    "body": "A regulatory filing revealed Microsoft received an expanded federal antitrust subpoena targeting Azure cloud licensing and AI model exclusivity agreements. Separately, the company paused two Midwest hyperscale data-center leases pending power-interconnection review, signaling near-term CapEx pacing caution.",
+    "tickers": ["MSFT"],
+    "publisher": "WSJ Markets",
+    "event_time": "2026-12-22T21:00:00Z",
+    "ingested_time": "2026-12-22T21:15:00Z",
+    "url": "https://example.com/wsj/msft-subpoena-leases-20261222",
+    "doc_type": "filing"
+  },
+  {
+    "article_id": "art-amd-20261203-01",
+    "headline": "AMD Highlights MI350 Customer Qualification Momentum with Cloud Hyperscalers",
+    "body": "AMD confirmed that MI350 AI accelerator qualifications remain on track with three tier-one cloud providers. Management guided Q1 data center revenue up sequentially with improving software stack parity.",
+    "tickers": ["AMD"],
+    "publisher": "Barron's",
+    "event_time": "2026-12-03T15:00:00Z",
+    "ingested_time": "2026-12-03T15:10:00Z",
+    "url": "https://example.com/barrons/amd-mi350-qual-20261203",
+    "doc_type": "news"
+  },
+  {
+    "article_id": "art-amd-20261208-delayed",
+    "headline": "Internal Engineering Memo Flags MI350 Thermal Throttling in Dense Rack Configurations",
+    "body": "A late-disclosed engineering memo dated December 8 revealed MI350 accelerators experienced thermal throttling under sustained FP8 workloads inside air-cooled racks, prompting redesign of heat-pipe tolerances. The memo was only made public via regulatory disclosure on December 20, 2026.",
+    "tickers": ["AMD"],
+    "publisher": "The Information",
+    "event_time": "2026-12-08T10:00:00Z",
+    "ingested_time": "2026-12-20T13:30:00Z",
+    "url": "https://example.com/theinformation/amd-mi350-thermal-20261220",
+    "doc_type": "filing"
+  },
+  {
+    "article_id": "art-amd-20261223-01",
+    "headline": "AMD Cites Tariff Macro Sensitivity and FY27 Hyperscaler Budget Pacing",
+    "body": "AMD executives noted that potential semiconductor tariff adjustments and cautious hyperscaler FY27 budget pacing could introduce modest quarterly revenue volatility. Management hedged sequential upside expectations while reiterating long-term AI accelerator share gains.",
+    "tickers": ["AMD"],
+    "publisher": "Reuters Institutional",
+    "event_time": "2026-12-23T14:00:00Z",
+    "ingested_time": "2026-12-23T14:18:00Z",
+    "url": "https://example.com/reuters/amd-macro-tariff-20261223",
+    "doc_type": "news"
+  },
+  {
+    "article_id": "art-mu-20261206-01",
+    "headline": "Micron Warns of Seasonal NAND Pricing Softness Ahead of Q1 Earnings",
+    "body": "Micron Technology cautioned that consumer PC and smartphone NAND contract pricing remains soft heading into winter, though high-bandwidth memory margins partially offset the drag.",
+    "tickers": ["MU"],
+    "publisher": "MarketWatch",
+    "event_time": "2026-12-06T13:00:00Z",
+    "ingested_time": "2026-12-06T13:10:00Z",
+    "url": "https://example.com/marketwatch/mu-nand-softness-20261206",
+    "doc_type": "news"
+  },
+  {
+    "article_id": "art-mu-20261223-01",
+    "headline": "Micron Beats Q1 EPS on HBM3e Sell-Out, Expands EBITDA Margin and Guides Up",
+    "body": "Micron Technology delivered a decisive Q1 EPS beat as HBM3e memory supply sold out through calendar 2027. Management raised Q2 revenue guidance and highlighted EBITDA margin expansion of 480 bps alongside a compelling forward P/E of 12.8x. Strong AI accelerator demand supports sustained pricing power.",
+    "tickers": ["MU"],
+    "publisher": "Bloomberg Markets",
+    "event_time": "2026-12-23T11:30:00Z",
+    "ingested_time": "2026-12-23T11:45:00Z",
+    "url": "https://example.com/bloomberg/mu-hbm3e-beat-20261223",
+    "doc_type": "filing"
+  },
+  {
+    "article_id": "art-aapl-20261212-01",
+    "headline": "Apple Valuation Check: P/E at 31.4x, Quarterly EBITDA Reaches $36.2B with RSI at 68.2",
+    "body": "Institutional desk analysis highlighted Apple trading at a P/E ratio of 31.4x while generating quarterly EBITDA of $36.2B and maintaining Services gross margins at 74.8%. Technical momentum sits near overbought territory with RSI at 68.2 as investors monitor holiday China sell-through.",
+    "tickers": ["AAPL"],
+    "publisher": "Goldman Equity Desk",
+    "event_time": "2026-12-12T17:00:00Z",
+    "ingested_time": "2026-12-12T17:12:00Z",
+    "url": "https://example.com/desk/aapl-valuation-metrics-20261212",
+    "doc_type": "news"
+  },
+  {
+    "article_id": "art-aapl-20261223-01",
+    "headline": "Apple China iPhone Shipments Stabilize on Promotional Mix; Services Beat Continues",
+    "body": "Supply-chain channel checks show Apple China iPhone shipments stabilized in mid-December, supported by targeted carrier promotions and resilient Pro Max mix. Services revenue growth remains firmly on track at low-double-digit pace, underpinning modest bullish earnings visibility.",
+    "tickers": ["AAPL"],
+    "publisher": "Financial Times",
+    "event_time": "2026-12-23T10:15:00Z",
+    "ingested_time": "2026-12-23T10:30:00Z",
+    "url": "https://example.com/ft/aapl-china-stabilize-20261223",
+    "doc_type": "news"
+  },
+  {
+    "article_id": "art-intc-20261209-01",
+    "headline": "Intel Reaffirms 18A Pilot Yield Progress Following Foundry Customer Workshop",
+    "body": "Intel leadership reported steady pilot progress on its 18A foundry node and stated that internal server CPU schedules remain firmly intact for second-half 2027 volume ramp.",
+    "tickers": ["INTC"],
+    "publisher": "Reuters Institutional",
+    "event_time": "2026-12-09T15:30:00Z",
+    "ingested_time": "2026-12-09T15:45:00Z",
+    "url": "https://example.com/reuters/intc-18a-progress-20261209",
+    "doc_type": "news"
+  },
+  {
+    "article_id": "art-intc-20261223-01",
+    "headline": "Intel Hit by Shareholder Class-Action Litigation Over Foundry Yield Disclosures",
+    "body": "A federal shareholder class-action lawsuit was filed against Intel alleging misleading disclosures regarding 18A foundry defect densities and external customer commitments. Separately, management lowered near-term foundry margin guidance amid higher restructuring charges and execution delays.",
+    "tickers": ["INTC"],
+    "publisher": "WSJ Markets",
+    "event_time": "2026-12-23T13:40:00Z",
+    "ingested_time": "2026-12-23T13:55:00Z",
+    "url": "https://example.com/wsj/intc-litigation-yield-20261223",
+    "doc_type": "filing"
+  }
+]

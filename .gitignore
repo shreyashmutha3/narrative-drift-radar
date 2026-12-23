@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.venv/
+venv/
+data/chroma_db/
+data/claims.db
+data/approvals.db
+data/cache.db
+data/latest_brief.json
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+*.log

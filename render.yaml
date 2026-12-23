@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: narrative-drift-radar-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LIVE_DATA_ENABLED
+        value: "true"
+      - key: LLM_PROVIDER
+        value: mock
+      - key: USE_MOCK_RERANKER
+        value: "true"
+      - key: VECTOR_BACKEND
+        value: auto
