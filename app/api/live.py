@@ -36,6 +36,17 @@ def get_trending_news(
     )
 
 
+@router.get("/search")
+def search_global_symbols(
+    q: str = Query(..., min_length=1, max_length=60, description="Company name or ticker prefix across all countries."),
+    limit: int = Query(default=8, ge=1, le=15),
+    services: PlatformServices = Depends(get_services),
+) -> dict:
+    """Search equities, ETFs, indices, crypto, and futures globally across all exchanges."""
+    results = services.market_data.search_symbols(q, limit=limit)
+    return {"query": q, "count": len(results), "results": results}
+
+
 @router.get("/analyze/{ticker}", response_model=TickerAnalysisResponse)
 def analyze_ticker(
     ticker: str,

@@ -388,7 +388,21 @@ class PlatformServices:
         quote_data = self.market_data.get_quote_and_technicals(norm)
         source_used = str(quote_data.get("source", "offline_fixture"))
 
-        articles, rss_src = self.rss_connector.fetch_headlines(topic_or_ticker=norm, limit=5)
+        # Route RSS region automatically based on exchange suffix when analyzing global stocks
+        auto_region = None
+        if norm.endswith((".NS", ".BO")):
+            auto_region = "IN"
+        elif norm.endswith(".L"):
+            auto_region = "GB"
+        elif norm.endswith((".DE", ".F", ".PA", ".AS", ".MI", ".MC")):
+            auto_region = "EU"
+
+        rss_query = str(quote_data.get("company_name") or norm) if quote_data.get("resolved_from") else norm
+        articles, rss_src = self.rss_connector.fetch_headlines(
+            topic_or_ticker=rss_query,
+            limit=5,
+            region=auto_region,
+        )
         if rss_src in ("google_news_rss", "cache:google_news_rss") and articles:
             self.news_pipeline.ingest(articles, trace_id=tid)
 

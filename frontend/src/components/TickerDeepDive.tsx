@@ -13,7 +13,45 @@ interface TickerDeepDiveProps {
   error: string | null;
 }
 
-const QUICK_TICKERS = ['NVDA', 'TSM', 'MSFT', 'AAPL', 'INTC', 'MU', 'AMD', 'RELIANCE.NS'];
+const QUICK_TICKERS = [
+  'NVDA',
+  'AAPL',
+  'RELIANCE.NS',
+  'ADANIENT.NS',
+  'TCS.NS',
+  '7203.T',
+  '0700.HK',
+  'SAP.DE',
+  'HSBA.L',
+  'SHOP.TO',
+  'BHP.AX',
+];
+
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  USD: '$',
+  INR: '₹',
+  EUR: '€',
+  GBP: '£',
+  JPY: '¥',
+  CNY: '¥',
+  HKD: 'HK$',
+  CAD: 'C$',
+  AUD: 'A$',
+  NZD: 'NZ$',
+  KRW: '₩',
+  CHF: 'CHF ',
+  SGD: 'S$',
+  BRL: 'R$',
+  TWD: 'NT$',
+  MXN: 'MX$',
+  ZAR: 'R',
+};
+
+function formatPrice(price: number, currency?: unknown): string {
+  const code = typeof currency === 'string' ? currency.toUpperCase() : 'USD';
+  const sym = CURRENCY_SYMBOLS[code] ?? `${code} `;
+  return `${sym}${price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
 export const TickerDeepDive: React.FC<TickerDeepDiveProps> = ({
   tickerInput,
@@ -162,9 +200,7 @@ export const TickerDeepDive: React.FC<TickerDeepDiveProps> = ({
             <div className="rounded border border-[#1e293b] bg-[#060911] p-2">
               <div className="font-mono text-[9px] uppercase text-slate-500">Price</div>
               <div className="font-mono text-sm font-bold text-slate-100 tabular-nums">
-                {typeof q?.price === 'number'
-                  ? `${q.currency === 'INR' ? '₹' : '$'}${q.price.toFixed(2)}`
-                  : 'N/A'}
+                {typeof q?.price === 'number' ? formatPrice(q.price, q.currency) : 'N/A'}
               </div>
             </div>
             <div className="rounded border border-[#1e293b] bg-[#060911] p-2">

@@ -17,6 +17,50 @@ from app.core.logger import get_logger
 logger = get_logger(__name__)
 
 
+SUFFIX_CURRENCY: dict[str, str] = {
+    ".NS": "INR",
+    ".BO": "INR",
+    ".L": "GBP",
+    ".DE": "EUR",
+    ".F": "EUR",
+    ".PA": "EUR",
+    ".AS": "EUR",
+    ".MI": "EUR",
+    ".MC": "EUR",
+    ".BR": "EUR",
+    ".HE": "EUR",
+    ".T": "JPY",
+    ".HK": "HKD",
+    ".SS": "CNY",
+    ".SZ": "CNY",
+    ".TW": "TWD",
+    ".TWO": "TWD",
+    ".KS": "KRW",
+    ".KQ": "KRW",
+    ".TO": "CAD",
+    ".V": "CAD",
+    ".AX": "AUD",
+    ".NZ": "NZD",
+    ".SW": "CHF",
+    ".SI": "SGD",
+    ".SA": "BRL",
+    ".MX": "MXN",
+    ".JO": "ZAR",
+    ".JK": "IDR",
+    ".KL": "MYR",
+    ".BK": "THB",
+}
+
+
+def infer_currency_for_ticker(ticker: str) -> str:
+    """Infer ISO currency code from Yahoo Finance exchange suffix."""
+    upper = ticker.upper().strip()
+    for suffix, currency in SUFFIX_CURRENCY.items():
+        if upper.endswith(suffix):
+            return currency
+    return "USD"
+
+
 def _compute_rsi_14(closes: list[float]) -> float:
     if len(closes) < 15:
         return 50.0
@@ -185,8 +229,24 @@ class UnifiedMarketDataConnector:
             logger.warning("Twelve Data failed for %s: %s", ticker, exc)
             return None
 
-    def _resolve_symbol_via_yfinance(self, query: str) -> tuple[str | None, list[dict[str, str]]]:
-        """Resolve company names or ambiguous prefixes (e.g., 'TATA', 'NETFLIX') via yfinance Search."""
+    def search_symbols(self, query: str, limit: int = 8) -> list[dict[str, str]]:
+        """Search stocks, ETFs, indices, crypto, and futures globally across all exchanges."""
+        cleaned = (query or "").strip()
+        if not cleaned or not self.live_enabled:
+            return []
+        cache_key = f"symsearch:{cleaned.lower()}:{limit}"
+        cached = self.cache.get(cache_key)
+        if isinstance(cached, list):
+            return cached
+        _, suggestions = self._resolve_symbol_via_yfinance(cleaned, limit=limit)
+        if suggestions:
+            self.cache.set(cache_key, suggestions, ttl_seconds=1800, namespace="symsearch")
+        return suggestions
+
+    def _resolve_symbol_via_yfinance(
+        self, query: str, limit: int = 5
+    ) -> tuple[str | None, list[dict[str, str]]]:
+        """Resolve company names or ambiguous prefixes across all global exchanges via yfinance Search."""
         if self._is_rate_limited("yfinance"):
             return None, []
         try:
@@ -196,15 +256,18 @@ class UnifiedMarketDataConnector:
             quotes = getattr(search, "quotes", None) or []
             equities = [
                 q for q in quotes
-                if q.get("symbol") and str(q.get("quoteType", "")).upper() in ("EQUITY", "ETF", "CRYPTOCURRENCY", "FUTURE", "")
+                if q.get("symbol")
+                and str(q.get("quoteType", "")).upper()
+                in ("EQUITY", "ETF", "CRYPTOCURRENCY", "FUTURE", "INDEX", "")
             ]
             suggestions = [
                 {
                     "symbol": str(q["symbol"]),
                     "name": str(q.get("shortname") or q.get("longname") or q["symbol"]),
                     "exchange": str(q.get("exchange") or ""),
+                    "type": str(q.get("quoteType") or "EQUITY"),
                 }
-                for q in equities[:5]
+                for q in equities[:limit]
             ]
             if not suggestions:
                 return None, []
@@ -241,7 +304,7 @@ class UnifiedMarketDataConnector:
             vol_ratio = (volumes[-1] / avg_vol_20) if avg_vol_20 > 0 else 1.0
             if not math.isfinite(vol_ratio):
                 vol_ratio = 1.0
-            currency = "INR" if ticker.upper().endswith((".NS", ".BO")) else "USD"
+            currency = infer_currency_for_ticker(ticker)
             return {
                 "ticker": ticker,
                 "company_name": display_name or ticker,
@@ -291,8 +354,8 @@ class UnifiedMarketDataConnector:
                 copy["cache_hit"] = True
                 return copy
 
-            # For global/Indian suffixes (.NS/.BO), prefer TwelveData / yfinance directly
-            is_global_suffix = norm.endswith((".NS", ".BO", ".L", ".TO", ".HK"))
+            # For global exchange suffixes (.NS/.BO/.DE/.L/.T/.HK/etc.), prefer TwelveData / yfinance directly
+            is_global_suffix = "." in norm or "=" in norm or "-" in norm
             data: dict[str, Any] | None = None
             if not is_global_suffix:
                 data = self._fetch_finnhub(norm)
@@ -308,8 +371,8 @@ class UnifiedMarketDataConnector:
                 data = self._fetch_twelvedata(norm)
             if data is None:
                 data = self._fetch_yfinance(norm)
-            # Dynamic symbol resolution when user types a company name/prefix like "TATA" or "NETFLIX"
-            if data is None and not is_global_suffix:
+            # Dynamic global symbol resolution for ANY country/exchange name (e.g., ADANI, TOYOTA, SAMSUNG, SAP)
+            if data is None:
                 resolved_symbol, suggestions = self._resolve_symbol_via_yfinance(norm)
                 if resolved_symbol and resolved_symbol.upper() != norm:
                     top_name = suggestions[0]["name"] if suggestions else resolved_symbol

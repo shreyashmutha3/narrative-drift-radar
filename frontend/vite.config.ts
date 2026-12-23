@@ -18,6 +18,7 @@ export default defineConfig({
       '/approvals': { target: BACKEND_TARGET, changeOrigin: true },
       '/query': { target: BACKEND_TARGET, changeOrigin: true },
       '/ingest': { target: BACKEND_TARGET, changeOrigin: true },
+      '/search': { target: BACKEND_TARGET, changeOrigin: true },
     },
   },
 });

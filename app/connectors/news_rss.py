@@ -207,17 +207,18 @@ class GoogleNewsRSSConnector:
         if isinstance(cached, list) and cached:
             return [MarketArticleInput.model_validate(item) for item in cached], "cache:google_news_rss"
 
-        # Detect if input looks like a ticker symbol so RSS queries stay focused
+        # Detect if input looks like an exchange ticker symbol (US or global suffix like .NS/.DE/.T/.HK)
         is_ticker = (
-            bool(re.fullmatch(r"[A-Za-z]{1,6}(?:\.(?:NS|BO))?", norm_topic))
+            bool(re.fullmatch(r"[A-Za-z0-9]{1,8}(?:\.[A-Za-z]{1,3})?", norm_topic))
             and norm_topic.lower() not in (
                 "markets", "market", "stocks", "news", "finance", "india", "tech", "crypto", "macro",
             )
         )
         canonical_hint = KNOWN_TICKERS.get(norm_topic.upper(), norm_topic.upper()) if is_ticker else None
         if is_ticker:
-            # Avoid passing non-ticker English words like "TESLA" as literal symbols to yfinance
-            rss_query = f"{norm_topic.upper()} stock earnings"
+            # Strip exchange suffix for cleaner RSS news search (e.g. "7203.T" -> "7203", "RELIANCE.NS" -> "RELIANCE")
+            clean_query = norm_topic.split(".")[0].upper()
+            rss_query = f"{clean_query} stock earnings"
         elif len(norm_topic.split()) >= 3:
             rss_query = norm_topic
         else:
