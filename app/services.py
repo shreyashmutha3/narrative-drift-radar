@@ -400,11 +400,19 @@ class PlatformServices:
         rss_query = str(quote_data.get("company_name") or norm) if quote_data.get("resolved_from") else norm
         articles, rss_src = self.rss_connector.fetch_headlines(
             topic_or_ticker=rss_query,
-            limit=5,
+            limit=8,
             region=auto_region,
         )
         if rss_src in ("google_news_rss", "cache:google_news_rss") and articles:
-            self.news_pipeline.ingest(articles, trace_id=tid)
+            # Always anchor fetched RSS headlines to the exact canonical ticker being analyzed
+            # so /tone-history, /intel, and /chart find them reliably for ANY global stock.
+            tagged_articles = []
+            for a in articles:
+                existing = [t.upper() for t in a.tickers]
+                if norm not in existing:
+                    a = a.model_copy(update={"tickers": [norm] + [t for t in existing if t != "MKT"][:4]})
+                tagged_articles.append(a)
+            self.news_pipeline.ingest(tagged_articles, trace_id=tid)
 
         drift = self.drift_detector.analyze_ticker(norm)
         divergence = (
@@ -571,6 +579,66 @@ class PlatformServices:
             data_sources_used=sources,
             trace_id=tid,
         )
+
+    def ensure_live_news_for_ticker(
+        self,
+        ticker: str,
+        min_claims: int = 2,
+        as_of_date: datetime | None = None,
+        trace_id: str = "",
+    ) -> list[Any]:
+        """Return bi-temporal claims for ANY stock, auto-bootstrapping live RSS when online & unrestricted.
+
+        Strictly skips live fetches when as_of_date is specified or LIVE_DATA_ENABLED=false
+        so CI tests and point-in-time historical audits retain 0.0% leakage.
+        """
+        norm = ticker.upper().strip()
+        claims = self.ledger.get_claims(entity=norm, as_of_date=as_of_date)
+
+        # Fallback: also include legacy claims saved under bare stem (e.g. ADANIPOWER vs ADANIPOWER.NS)
+        if not claims and "." in norm:
+            stem = norm.split(".", 1)[0]
+            if len(stem) >= 3:
+                claims = self.ledger.get_claims(entity=stem, as_of_date=as_of_date)
+
+        if len(claims) >= min_claims or as_of_date is not None or not self.settings.live_data_enabled:
+            return claims
+
+        # Auto-region for global stocks
+        auto_region = None
+        if norm.endswith((".NS", ".BO")):
+            auto_region = "IN"
+        elif norm.endswith(".L"):
+            auto_region = "GB"
+        elif norm.endswith((".DE", ".F", ".PA", ".AS", ".MI", ".MC")):
+            auto_region = "EU"
+
+        # Prefer human-friendly company name from quote cache/lookup for better RSS hits
+        query_hint = norm
+        try:
+            q = self.market_data.get_quote_and_technicals(norm)
+            cname = str(q.get("company_name") or "").strip()
+            if cname and cname.upper() != norm:
+                query_hint = cname
+        except Exception:
+            pass
+
+        articles, src_tag = self.rss_connector.fetch_headlines(
+            topic_or_ticker=query_hint,
+            limit=8,
+            region=auto_region,
+        )
+        if src_tag in ("google_news_rss", "cache:google_news_rss") and articles:
+            tagged = []
+            for a in articles:
+                existing = [t.upper() for t in a.tickers]
+                if norm not in existing:
+                    a = a.model_copy(update={"tickers": [norm] + [t for t in existing if t != "MKT"][:4]})
+                tagged.append(a)
+            self.news_pipeline.ingest(tagged, trace_id=trace_id or "auto_rss")
+            claims = self.ledger.get_claims(entity=norm, as_of_date=as_of_date)
+
+        return claims
 
 
 @lru_cache(maxsize=1)

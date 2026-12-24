@@ -376,6 +376,8 @@ export const QuantIntelSuite: React.FC<QuantIntelSuiteProps> = ({
                     dataKey="certainty_pct"
                     stroke="#10b981"
                     strokeWidth={2}
+                    dot={{ r: 4, fill: '#10b981', stroke: '#060911', strokeWidth: 1.5 }}
+                    activeDot={{ r: 5.5, fill: '#34d399', stroke: '#060911', strokeWidth: 1.5 }}
                     fill="url(#certaintyGrad)"
                   />
                 </AreaChart>

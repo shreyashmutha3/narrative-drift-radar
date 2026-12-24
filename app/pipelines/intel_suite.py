@@ -41,9 +41,21 @@ PEER_GROUPS: dict[str, tuple[str, list[str]]] = {
     "TCS.NS": ("India IT Services", ["TCS.NS", "INFY.NS", "WIPRO.NS", "RELIANCE.NS"]),
     "INFY.NS": ("India IT Services", ["INFY.NS", "TCS.NS", "WIPRO.NS", "HDFCBANK.NS"]),
     "WIPRO.NS": ("India IT Services", ["WIPRO.NS", "TCS.NS", "INFY.NS", "RELIANCE.NS"]),
-    "ADANIENT.NS": ("India Infrastructure", ["ADANIENT.NS", "ADANIPOWER.NS", "RELIANCE.NS", "LT.NS"]),
-    "HDFCBANK.NS": ("India Private Banking", ["HDFCBANK.NS", "ICICIBANK.NS", "SBIN.NS", "RELIANCE.NS"]),
-    "ICICIBANK.NS": ("India Private Banking", ["ICICIBANK.NS", "HDFCBANK.NS", "SBIN.NS", "RELIANCE.NS"]),
+    "ADANIENT.NS": ("India Infrastructure / Energy", ["ADANIENT.NS", "ADANIPOWER.NS", "ADANIGREEN.NS", "ADANIPORTS.NS", "RELIANCE.NS"]),
+    "ADANIPOWER.NS": ("India Power / Utilities", ["ADANIPOWER.NS", "ADANIENT.NS", "TATAPOWER.NS", "NTPC.NS", "ADANIGREEN.NS"]),
+    "ADANIGREEN.NS": ("India Renewables / Power", ["ADANIGREEN.NS", "ADANIPOWER.NS", "TATAPOWER.NS", "ADANIENT.NS"]),
+    "ADANIPORTS.NS": ("India Ports / Logistics", ["ADANIPORTS.NS", "ADANIENT.NS", "RELIANCE.NS", "LT.NS"]),
+    "TATAPOWER.NS": ("India Power / Utilities", ["TATAPOWER.NS", "ADANIPOWER.NS", "NTPC.NS", "ADANIGREEN.NS"]),
+    "NTPC.NS": ("India Power / Utilities", ["NTPC.NS", "ADANIPOWER.NS", "TATAPOWER.NS", "POWERGRID.NS"]),
+    "TATAMOTORS.NS": ("India Automobiles", ["TATAMOTORS.NS", "M&M.NS", "MARUTI.NS", "TM"]),
+    "TMPV.NS": ("India Automobiles", ["TMPV.NS", "TMCV.NS", "MARUTI.NS", "M&M.NS"]),
+    "TMCV.NS": ("India Automobiles", ["TMCV.NS", "TMPV.NS", "MARUTI.NS", "M&M.NS"]),
+    "TATASTEEL.NS": ("India Metals & Mining", ["TATASTEEL.NS", "JSWSTEEL.NS", "HINDALCO.NS", "BHP"]),
+    "TATACONSUM.NS": ("India Consumer Staples", ["TATACONSUM.NS", "HINDUNILVR.NS", "ITC.NS", "NESTLEIND.NS"]),
+    "ITC.NS": ("India Consumer Staples", ["ITC.NS", "HINDUNILVR.NS", "TATACONSUM.NS", "RELIANCE.NS"]),
+    "SBIN.NS": ("India Banking", ["SBIN.NS", "HDFCBANK.NS", "ICICIBANK.NS", "AXISBANK.NS"]),
+    "HDFCBANK.NS": ("India Private Banking", ["HDFCBANK.NS", "ICICIBANK.NS", "SBIN.NS", "AXISBANK.NS"]),
+    "ICICIBANK.NS": ("India Private Banking", ["ICICIBANK.NS", "HDFCBANK.NS", "SBIN.NS", "AXISBANK.NS"]),
     "0700.HK": ("China Internet", ["0700.HK", "BABA", "META", "GOOGL"]),
     "SAP": ("Enterprise Software", ["SAP", "MSFT", "ORCL", "CRM"]),
     "SAP.DE": ("Enterprise Software", ["SAP.DE", "MSFT", "ORCL", "CRM"]),
@@ -54,15 +66,38 @@ PEER_GROUPS: dict[str, tuple[str, list[str]]] = {
 }
 
 
+def resolve_peer_group(ticker: str) -> tuple[str, list[str]]:
+    """Return curated sector peers or region-appropriate benchmark peers for ANY global stock."""
+    norm = ticker.upper().strip()
+    if norm in PEER_GROUPS:
+        return PEER_GROUPS[norm]
+    if norm.endswith((".NS", ".BO")):
+        return ("India Market Leaders", [norm, "RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "INFY.NS"])
+    if norm.endswith(".HK"):
+        return ("Hong Kong / Asia Leaders", [norm, "0700.HK", "9988.HK", "BABA"])
+    if norm.endswith(".L"):
+        return ("UK / FTSE Leaders", [norm, "HSBA.L", "AZN.L", "SHEL.L", "BP.L"])
+    if norm.endswith((".DE", ".F", ".PA", ".AS", ".MI", ".MC")):
+        return ("European Leaders", [norm, "SAP.DE", "ASML.AS", "SIE.DE"])
+    if norm.endswith(".T"):
+        return ("Japan / Nikkei Leaders", [norm, "7203.T", "6758.T", "9984.T"])
+    if norm.endswith(".TO"):
+        return ("Canada / TSX Leaders", [norm, "SHOP.TO", "RY.TO", "TD.TO"])
+    if norm.endswith(".AX"):
+        return ("Australia / ASX Leaders", [norm, "BHP.AX", "CBA.AX", "CSL.AX"])
+    return ("Global Watchlist", [norm, "NVDA", "MSFT", "AAPL"])
+
+
 def compute_tone_timeline(
     ledger: ClaimLedger,
     ticker: str,
     as_of_date: datetime | None = None,
     trace_id: str = "",
+    claims_override: list[Any] | None = None,
 ) -> ToneHistoryResponse:
     """Build chronological management certainty vs. hedging series strictly as_of_date."""
     norm = ticker.upper().strip()
-    claims = ledger.get_claims(entity=norm, as_of_date=as_of_date)
+    claims = claims_override if claims_override is not None else ledger.get_claims(entity=norm, as_of_date=as_of_date)
 
     # Deduplicate per source_hash keeping earliest/cleanest claim per article
     seen_hashes: set[str] = set()
@@ -257,7 +292,7 @@ def build_peer_comparison(
 ) -> PeerComparisonResponse:
     """Compare selected ticker side-by-side against its sector peers."""
     norm = ticker.upper().strip()
-    sector, peer_symbols = PEER_GROUPS.get(norm, ("Global Watchlist", [norm, "NVDA", "MSFT", "AAPL"]))
+    sector, peer_symbols = resolve_peer_group(norm)
     if norm not in peer_symbols:
         peer_symbols = [norm] + peer_symbols[:4]
 
@@ -318,10 +353,17 @@ def build_quant_intel_bundle(
     ticker: str,
     as_of_date: datetime | None = None,
     trace_id: str = "",
+    claims_override: list[Any] | None = None,
 ) -> QuantIntelResponse:
     """Return unified Tone Timeline + Event Backtester + Peer Comparison for a ticker."""
     norm = ticker.upper().strip()
-    tone = compute_tone_timeline(ledger, norm, as_of_date=as_of_date, trace_id=trace_id)
+    tone = compute_tone_timeline(
+        ledger,
+        norm,
+        as_of_date=as_of_date,
+        trace_id=trace_id,
+        claims_override=claims_override,
+    )
     backtest = compute_event_backtest(market_data, norm, trace_id=trace_id)
     peers = build_peer_comparison(market_data, drift_detector, norm, as_of_date=as_of_date, trace_id=trace_id)
     return QuantIntelResponse(

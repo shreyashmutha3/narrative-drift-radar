@@ -341,6 +341,10 @@ def get_live_chart_analysis(
                 vols = vols[-len(closes):]
 
                 claims = ledger.get_claims(entity=norm, as_of_date=as_of_date)
+                if not claims and "." in norm:
+                    stem = norm.split(".", 1)[0]
+                    if len(stem) >= 3:
+                        claims = ledger.get_claims(entity=stem, as_of_date=as_of_date)
                 result = build_chart_analysis_from_ohlcv(
                     ticker=norm,
                     dates=dates,

@@ -138,3 +138,39 @@ def test_chart_analysis_detects_spikes_news_and_pit_cutoff(services: PlatformSer
         as_of_date=cutoff,
     )
     assert all(c.date <= "2026-12-12" for c in chart_pit.candles)
+
+
+def test_global_peer_groups_and_bare_stem_fallback(services: PlatformServices) -> None:
+    """Verify regional peer groups (e.g. ADANIPOWER.NS) and bare-stem claim lookup."""
+    from datetime import datetime, timezone
+    from app.core.schemas import MarketArticleInput
+    from app.pipelines.intel_suite import resolve_peer_group
+
+    sector, peers = resolve_peer_group("ADANIPOWER.NS")
+    assert "India" in sector
+    assert "ADANIPOWER.NS" in peers
+    assert "TATAPOWER.NS" in peers
+
+    # Unknown Indian stock falls back to India Market Leaders (not NVDA/AAPL)
+    fb_sector, fb_peers = resolve_peer_group("ZOMATO.NS")
+    assert "India" in fb_sector
+    assert "RELIANCE.NS" in fb_peers
+
+    # Legacy bare-stem claim ingested under 'ADANIPOWER' is still returned for 'ADANIPOWER.NS'
+    services.news_pipeline.ingest(
+        [
+            MarketArticleInput(
+                article_id="art-adanipower-legacy",
+                headline="Adani Power Reports Strong Thermal Plant Utilization",
+                body="Adani Power confirmed higher generation dispatch and strong EBITDA visibility.",
+                tickers=["ADANIPOWER"],
+                publisher="Reuters",
+                event_time=datetime(2026, 12, 23, 10, 0, tzinfo=timezone.utc),
+                ingested_time=datetime(2026, 12, 23, 10, 5, tzinfo=timezone.utc),
+            )
+        ],
+        trace_id="test_stem",
+    )
+    claims = services.ensure_live_news_for_ticker("ADANIPOWER.NS")
+    assert len(claims) >= 1
+    assert any("Adani Power" in c.summary for c in claims)

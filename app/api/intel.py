@@ -59,13 +59,16 @@ def get_quant_intel(
     """Return Tone Drift Timeline, 1Y Event Backtester, and Sector Peer Comparison."""
     norm = _validate_ticker(ticker)
     as_of_dt = _safe_as_of(as_of_date)
+    tid = get_telemetry().trace_id
+    claims = services.ensure_live_news_for_ticker(norm, min_claims=2, as_of_date=as_of_dt, trace_id=tid)
     return build_quant_intel_bundle(
         ledger=services.ledger,
         drift_detector=services.drift_detector,
         market_data=services.market_data,
         ticker=norm,
         as_of_date=as_of_dt,
-        trace_id=get_telemetry().trace_id,
+        trace_id=tid,
+        claims_override=claims,
     )
 
 
@@ -78,7 +81,15 @@ def get_tone_history(
     """Return chronological management certainty vs. hedging score from SQLite Claim Ledger."""
     norm = _validate_ticker(ticker)
     as_of_dt = _safe_as_of(as_of_date)
-    return compute_tone_timeline(services.ledger, norm, as_of_date=as_of_dt, trace_id=get_telemetry().trace_id)
+    tid = get_telemetry().trace_id
+    claims = services.ensure_live_news_for_ticker(norm, min_claims=2, as_of_date=as_of_dt, trace_id=tid)
+    return compute_tone_timeline(
+        services.ledger,
+        norm,
+        as_of_date=as_of_dt,
+        trace_id=tid,
+        claims_override=claims,
+    )
 
 
 @router.get("/backtest/{ticker}", response_model=EventBacktestResponse)
@@ -119,11 +130,14 @@ def get_chart_analysis(
     """Return live price/MA20/MA50 chart with abnormal volume spike detection and news overlay."""
     norm = _validate_ticker(ticker)
     as_of_dt = _safe_as_of(as_of_date)
+    tid = get_telemetry().trace_id
+    # Auto-bootstrap live RSS news pins for ANY global stock when online & unrestricted
+    services.ensure_live_news_for_ticker(norm, min_claims=2, as_of_date=as_of_dt, trace_id=tid)
     return get_live_chart_analysis(
         ledger=services.ledger,
         market_data=services.market_data,
         ticker=norm,
         chart_range=range,
         as_of_date=as_of_dt,
-        trace_id=get_telemetry().trace_id,
+        trace_id=tid,
     )
