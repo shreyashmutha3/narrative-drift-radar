@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AdversarialBrief } from './components/AdversarialBrief';
 import { ApprovalQueue } from './components/ApprovalQueue';
 import { DivergenceQuadrant } from './components/DivergenceQuadrant';
@@ -7,7 +7,7 @@ import { QuantOverviewStrip } from './components/QuantOverviewStrip';
 import { TickerDeepDive } from './components/TickerDeepDive';
 import { TopBar } from './components/TopBar';
 import { TrendingRadar } from './components/TrendingRadar';
-import { api } from './lib/api';
+import { API_BASE, IS_REMOTE_API, api } from './lib/api';
 import type {
   ApprovalRecord,
   DailyMarketBrief,
@@ -19,6 +19,8 @@ import type {
 export default function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [backendError, setBackendError] = useState<string | null>(null);
+  const [backendWaking, setBackendWaking] = useState(false);
+  const healthFailuresRef = useRef(0);
   const [asOfDate, setAsOfDate] = useState('');
 
   // Trending
@@ -41,15 +43,28 @@ export default function App() {
   const [approvals, setApprovals] = useState<ApprovalRecord[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
+  const markBackendHealthy = useCallback(() => {
+    healthFailuresRef.current = 0;
+    setBackendError(null);
+    setBackendWaking(false);
+  }, []);
+
   const loadHealth = useCallback(async () => {
     try {
       const { data } = await api.getHealth();
       setHealth(data);
-      setBackendError(null);
+      markBackendHealthy();
     } catch (e) {
-      setBackendError(e instanceof Error ? e.message : 'Backend unreachable');
+      healthFailuresRef.current += 1;
+      // Avoid flashing offline on a single transient mobile hiccup or cold-start wakeup
+      if (healthFailuresRef.current === 1 && IS_REMOTE_API) {
+        setBackendWaking(true);
+      } else if (healthFailuresRef.current >= 2 || !IS_REMOTE_API) {
+        setBackendWaking(false);
+        setBackendError(e instanceof Error ? e.message : 'Backend unreachable');
+      }
     }
-  }, []);
+  }, [markBackendHealthy]);
 
   const loadTrending = useCallback(
     async (customTopic?: string) => {
@@ -58,23 +73,25 @@ export default function App() {
         const { data } = await api.getTrending(customTopic ?? topic, 8);
         setTrendingItems(data.items);
         setLiveDataUsed(data.live_data_used);
+        markBackendHealthy();
       } catch {
         setTrendingItems([]);
       } finally {
         setTrendingLoading(false);
       }
     },
-    [topic],
+    [topic, markBackendHealthy],
   );
 
   const loadApprovals = useCallback(async () => {
     try {
       const { data } = await api.listApprovals();
       setApprovals(data);
+      markBackendHealthy();
     } catch {
       // keep existing queue on transient failure
     }
-  }, []);
+  }, [markBackendHealthy]);
 
   const loadBrief = useCallback(
     async (refresh = false, customAsOf?: string) => {
@@ -82,13 +99,14 @@ export default function App() {
       try {
         const { data } = await api.getBriefLatest(refresh, customAsOf ?? (asOfDate || null));
         setBrief(data);
+        markBackendHealthy();
       } catch {
         // leave current brief visible
       } finally {
         setBriefLoading(false);
       }
     },
-    [asOfDate],
+    [asOfDate, markBackendHealthy],
   );
 
   const runAnalyzeTicker = useCallback(
@@ -122,8 +140,17 @@ export default function App() {
   useEffect(() => {
     void refreshAll();
     void runAnalyzeTicker('NVDA');
-    const timer = window.setInterval(() => void loadHealth(), 15000);
-    return () => window.clearInterval(timer);
+    const timer = window.setInterval(() => void loadHealth(), 30000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void loadHealth();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -144,6 +171,7 @@ export default function App() {
       <TopBar
         health={health}
         backendError={backendError}
+        backendWaking={backendWaking}
         liveDataUsed={liveDataUsed}
         asOfDate={asOfDate}
         onAsOfDateChange={handleAsOfDateChange}
@@ -152,10 +180,35 @@ export default function App() {
       />
 
       <main className="mx-auto max-w-[1600px] space-y-3 px-4 py-3 pb-8">
+        {backendWaking && !backendError && (
+          <div className="rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 font-mono text-xs text-amber-200">
+            Reconnecting to live API ({API_BASE}) — Render free tier may take ~30s to wake from idle.
+            Retrying automatically…
+          </div>
+        )}
+
         {backendError && (
-          <div className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 font-mono text-xs text-rose-300">
-            Backend API unreachable ({backendError}). Start FastAPI with:{' '}
-            <code className="text-rose-200">uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload</code>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 font-mono text-xs text-rose-300">
+            {IS_REMOTE_API ? (
+              <span>
+                Backend API temporarily unreachable ({backendError}). Render free tier may be waking
+                up at <code className="text-rose-200">{API_BASE}</code>.
+              </span>
+            ) : (
+              <span>
+                Backend API unreachable ({backendError}). Start FastAPI with:{' '}
+                <code className="text-rose-200">
+                  uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+                </code>
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => void refreshAll()}
+              className="rounded border border-rose-400/50 bg-rose-500/20 px-2 py-0.5 text-[11px] font-semibold text-rose-100 hover:bg-rose-500/30"
+            >
+              Retry
+            </button>
           </div>
         )}
 
@@ -208,7 +261,10 @@ export default function App() {
             />
           </div>
           <div className="grid grid-cols-1 gap-3 xl:col-span-6">
-            <FactCheckLab globalAsOfDate={asOfDate} />
+            <FactCheckLab
+              globalAsOfDate={asOfDate}
+              onAsOfDateChange={handleAsOfDateChange}
+            />
             <ApprovalQueue approvals={approvals} onRefresh={() => void loadApprovals()} />
           </div>
         </div>

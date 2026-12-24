@@ -5,6 +5,7 @@ import type { HealthResponse } from '../types/api';
 interface TopBarProps {
   health: HealthResponse | null;
   backendError: string | null;
+  backendWaking?: boolean;
   liveDataUsed: boolean;
   asOfDate: string;
   onAsOfDateChange: (value: string) => void;
@@ -17,6 +18,7 @@ const PRESET_DATES = ['2026-12-10', '2026-12-12', '2026-12-22', '2026-12-23'];
 export const TopBar: React.FC<TopBarProps> = ({
   health,
   backendError,
+  backendWaking = false,
   liveDataUsed,
   asOfDate,
   onAsOfDateChange,
@@ -24,7 +26,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   refreshing,
 }) => {
   const isPitLocked = Boolean(asOfDate.trim());
-  const healthy = health?.status === 'ok' && !backendError;
+  const healthy = health?.status === 'ok' && !backendError && !backendWaking;
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#1e293b] bg-[#060911]/95 backdrop-blur-md">
@@ -47,10 +49,14 @@ export const TopBar: React.FC<TopBarProps> = ({
               <span className="inline-flex items-center gap-1.5">
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
-                    healthy ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-rose-500'
+                    healthy
+                      ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]'
+                      : backendWaking
+                        ? 'animate-pulse bg-amber-400'
+                        : 'bg-rose-500'
                   }`}
                 />
-                {healthy ? 'API ONLINE' : 'API OFFLINE'}
+                {healthy ? 'API ONLINE' : backendWaking ? 'API WAKING' : 'API OFFLINE'}
               </span>
               {health && (
                 <>
@@ -101,11 +107,11 @@ export const TopBar: React.FC<TopBarProps> = ({
                 isPitLocked ? 'text-amber-300' : 'text-emerald-400'
               }`}
             >
-              {isPitLocked ? 'PIT LOCKED' : 'LIVE CLOCK'}
+              {isPitLocked ? 'UP TO DATE' : 'ALL LATEST'}
             </span>
             <input
               type="date"
-              aria-label="Global as_of_date point-in-time cutoff"
+              aria-label="Show news only up to this date"
               value={asOfDate}
               onChange={(e) => onAsOfDateChange(e.target.value)}
               className="rounded border border-[#1e293b] bg-[#060911] px-1.5 py-0.5 font-mono text-[11px] text-slate-200 tabular-nums focus:border-amber-400 focus:outline-none"

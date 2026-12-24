@@ -19,11 +19,32 @@ export interface ApiMeta<T> {
 }
 
 // Empty locally so Vite dev proxy handles requests; set VITE_API_BASE_URL on Vercel
-const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+export const IS_REMOTE_API = Boolean(API_BASE);
+
+async function fetchWithRetry(url: string, init?: RequestInit): Promise<Response> {
+  const method = (init?.method ?? 'GET').toUpperCase();
+  const canRetry = method === 'GET';
+  const attempts = canRetry ? 2 : 1;
+  let lastError: unknown;
+
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fetch(url, init);
+    } catch (err) {
+      lastError = err;
+      if (i + 1 < attempts) {
+        // Brief pause for mobile network blips or Render free-tier wake-up
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('Network request failed');
+}
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<ApiMeta<T>> {
   const start = performance.now();
-  const res = await fetch(`${API_BASE}${url}`, init);
+  const res = await fetchWithRetry(`${API_BASE}${url}`, init);
   const latencyMs = Math.round((performance.now() - start) * 10) / 10;
   const traceId = res.headers.get('X-Trace-Id') ?? '';
 

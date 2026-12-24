@@ -73,12 +73,13 @@ export const QuantOverviewStrip: React.FC<QuantOverviewStripProps> = ({
 
   return (
     <section className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-5">
-      {cards.map((c) => {
+      {cards.map((c, idx) => {
         const Icon = c.icon;
+        const spanLast = idx === cards.length - 1 ? 'col-span-2 md:col-span-1' : '';
         return (
           <div
             key={c.label}
-            className="panel-card flex flex-col justify-between px-3.5 py-2.5 transition-colors hover:border-slate-700"
+            className={`panel-card flex flex-col justify-between px-3.5 py-2.5 transition-colors hover:border-slate-700 ${spanLast}`}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
