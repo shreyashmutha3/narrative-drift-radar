@@ -4,6 +4,7 @@ import type {
   ApprovalRecord,
   DailyMarketBrief,
   HealthResponse,
+  QuantIntelResponse,
   QueryRequest,
   QueryResponse,
   ResearchRequest,
@@ -116,4 +117,11 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     }),
+
+  getQuantIntel: (ticker: string, asOfDate?: string | null) => {
+    const params = new URLSearchParams();
+    if (asOfDate) params.set('as_of_date', asOfDate);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return requestJson<QuantIntelResponse>(`/intel/${encodeURIComponent(ticker.trim().toUpperCase())}${qs}`);
+  },
 };

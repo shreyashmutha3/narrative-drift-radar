@@ -462,3 +462,98 @@ class ResearchResponse(BaseModel):
     confidence: float = Field(..., ge=0.0, le=1.0)
     data_sources_used: list[str] = Field(default_factory=list)
     trace_id: str = ""
+
+
+# ---------------------------------------------------------------------------
+# Deeper Financial Intelligence Suite (Tone Timeline, Backtester, Peers)
+# ---------------------------------------------------------------------------
+
+
+class TonePoint(BaseModel):
+    """Single chronological management tone / hedging point from bi-temporal Claim Ledger."""
+
+    event_date: str
+    claim_type: ClaimType
+    direction: ClaimDirection
+    hedging_score: float = Field(..., ge=0.0, le=1.0)
+    certainty_pct: int = Field(..., ge=0, le=100)
+    summary: str
+    publisher: str
+
+
+class ToneHistoryResponse(BaseModel):
+    """Tone drift trajectory for a ticker across time."""
+
+    ticker: str
+    as_of_date: str | None = None
+    points: list[TonePoint] = Field(default_factory=list)
+    certainty_delta_pct: int = 0
+    trend_label: Literal["improving", "stable", "deteriorating", "insufficient_data"] = "insufficient_data"
+    trace_id: str = ""
+
+
+class ShockEvent(BaseModel):
+    """Historical high-volume shock day and realized forward price reactions."""
+
+    date: str
+    event_return_pct: float
+    volume_ratio: float
+    direction: Literal["up", "down"]
+    fwd_1d_pct: float | None = None
+    fwd_5d_pct: float | None = None
+    fwd_20d_pct: float | None = None
+
+
+class EventBacktestResponse(BaseModel):
+    """Empirical 'What happened last time?' forward return statistics."""
+
+    ticker: str
+    events_found: int
+    data_source: str
+    lookback_period: str = "1y"
+    avg_fwd_1d_pct: float | None = None
+    avg_fwd_5d_pct: float | None = None
+    avg_fwd_20d_pct: float | None = None
+    win_rate_5d_pct: float | None = None
+    next_earnings_date: str | None = None
+    recent_events: list[ShockEvent] = Field(default_factory=list)
+    summary: str
+    trace_id: str = ""
+
+
+class PeerRow(BaseModel):
+    """Compact side-by-side peer comparison metric row."""
+
+    ticker: str
+    company_name: str
+    currency: str = "USD"
+    price: float | None = None
+    daily_change_pct: float | None = None
+    volume_ratio: float | None = None
+    rsi_14: float | None = None
+    pe_ratio: float | None = None
+    hedging_delta: float = 0.0
+    dominant_direction: ClaimDirection = "hedged"
+    is_target: bool = False
+    source: str = "offline_fixture"
+
+
+class PeerComparisonResponse(BaseModel):
+    """Side-by-side sector peer contagion comparison."""
+
+    ticker: str
+    sector: str
+    peers: list[PeerRow] = Field(default_factory=list)
+    relative_move_pct: float | None = None
+    summary: str
+    trace_id: str = ""
+
+
+class QuantIntelResponse(BaseModel):
+    """Unified Financial Intelligence payload combining tone timeline, backtester, and peers."""
+
+    ticker: str
+    tone_history: ToneHistoryResponse
+    backtest: EventBacktestResponse
+    peers: PeerComparisonResponse
+    trace_id: str = ""

@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import __version__
-from app.api import approve, brief, health, ingest, live, query
+from app.api import approve, brief, health, ingest, intel, live, query
 from app.config import get_settings
 from app.core.logger import configure_logging, get_logger, init_telemetry, log_event
 from app.services import get_services
@@ -94,6 +94,7 @@ def create_app() -> FastAPI:
     app.include_router(brief.router)
     app.include_router(approve.router)
     app.include_router(live.router)
+    app.include_router(intel.router)
 
     static_dir = Path(__file__).resolve().parent / "static"
     if static_dir.exists():

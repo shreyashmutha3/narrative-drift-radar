@@ -19,6 +19,10 @@ export default defineConfig({
       '/query': { target: BACKEND_TARGET, changeOrigin: true },
       '/ingest': { target: BACKEND_TARGET, changeOrigin: true },
       '/search': { target: BACKEND_TARGET, changeOrigin: true },
+      '/intel': { target: BACKEND_TARGET, changeOrigin: true },
+      '/tone-history': { target: BACKEND_TARGET, changeOrigin: true },
+      '/backtest': { target: BACKEND_TARGET, changeOrigin: true },
+      '/peers': { target: BACKEND_TARGET, changeOrigin: true },
     },
   },
 });

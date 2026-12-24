@@ -270,3 +270,83 @@ export interface ApprovalDecisionResponse {
   message: string;
   trace_id: string;
 }
+
+// ---------------------------------------------------------------------------
+// Deeper Financial Intelligence Suite (Tone Timeline, Backtester, Peers)
+// ---------------------------------------------------------------------------
+
+export interface TonePoint {
+  event_date: string;
+  claim_type: ClaimType;
+  direction: ClaimDirection;
+  hedging_score: number;
+  certainty_pct: number;
+  summary: string;
+  publisher: string;
+}
+
+export interface ToneHistoryResponse {
+  ticker: string;
+  as_of_date?: string | null;
+  points: TonePoint[];
+  certainty_delta_pct: number;
+  trend_label: 'improving' | 'stable' | 'deteriorating' | 'insufficient_data';
+  trace_id: string;
+}
+
+export interface ShockEvent {
+  date: string;
+  event_return_pct: number;
+  volume_ratio: number;
+  direction: 'up' | 'down';
+  fwd_1d_pct?: number | null;
+  fwd_5d_pct?: number | null;
+  fwd_20d_pct?: number | null;
+}
+
+export interface EventBacktestResponse {
+  ticker: string;
+  events_found: number;
+  data_source: string;
+  lookback_period: string;
+  avg_fwd_1d_pct?: number | null;
+  avg_fwd_5d_pct?: number | null;
+  avg_fwd_20d_pct?: number | null;
+  win_rate_5d_pct?: number | null;
+  next_earnings_date?: string | null;
+  recent_events: ShockEvent[];
+  summary: string;
+  trace_id: string;
+}
+
+export interface PeerRow {
+  ticker: string;
+  company_name: string;
+  currency: string;
+  price?: number | null;
+  daily_change_pct?: number | null;
+  volume_ratio?: number | null;
+  rsi_14?: number | null;
+  pe_ratio?: number | null;
+  hedging_delta: number;
+  dominant_direction: ClaimDirection;
+  is_target: boolean;
+  source: string;
+}
+
+export interface PeerComparisonResponse {
+  ticker: string;
+  sector: string;
+  peers: PeerRow[];
+  relative_move_pct?: number | null;
+  summary: string;
+  trace_id: string;
+}
+
+export interface QuantIntelResponse {
+  ticker: string;
+  tone_history: ToneHistoryResponse;
+  backtest: EventBacktestResponse;
+  peers: PeerComparisonResponse;
+  trace_id: string;
+}

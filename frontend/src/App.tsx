@@ -3,6 +3,7 @@ import { AdversarialBrief } from './components/AdversarialBrief';
 import { ApprovalQueue } from './components/ApprovalQueue';
 import { DivergenceQuadrant } from './components/DivergenceQuadrant';
 import { FactCheckLab } from './components/FactCheckLab';
+import { QuantIntelSuite } from './components/QuantIntelSuite';
 import { QuantOverviewStrip } from './components/QuantOverviewStrip';
 import { TickerDeepDive } from './components/TickerDeepDive';
 import { TopBar } from './components/TopBar';
@@ -12,6 +13,7 @@ import type {
   ApprovalRecord,
   DailyMarketBrief,
   HealthResponse,
+  QuantIntelResponse,
   RealityAnalysisResult,
   TickerAnalysisResponse,
 } from './types/api';
@@ -36,6 +38,11 @@ export default function App() {
   const [tickerLatency, setTickerLatency] = useState(0);
   const [tickerLoading, setTickerLoading] = useState(false);
   const [tickerError, setTickerError] = useState<string | null>(null);
+
+  // Deeper Financial Intelligence Suite (peers, 1Y backtest, tone timeline)
+  const [intelData, setIntelData] = useState<QuantIntelResponse | null>(null);
+  const [intelLoading, setIntelLoading] = useState(false);
+  const [intelError, setIntelError] = useState<string | null>(null);
 
   // Brief & Approvals
   const [brief, setBrief] = useState<DailyMarketBrief | null>(null);
@@ -109,6 +116,24 @@ export default function App() {
     [asOfDate, markBackendHealthy],
   );
 
+  const loadIntel = useCallback(
+    async (ticker: string, customAsOf?: string) => {
+      if (!ticker.trim()) return;
+      setIntelLoading(true);
+      setIntelError(null);
+      try {
+        const { data } = await api.getQuantIntel(ticker, customAsOf ?? (asOfDate || null));
+        setIntelData(data);
+        markBackendHealthy();
+      } catch (e) {
+        setIntelError(e instanceof Error ? e.message : 'Failed to load market intelligence');
+      } finally {
+        setIntelLoading(false);
+      }
+    },
+    [asOfDate, markBackendHealthy],
+  );
+
   const runAnalyzeTicker = useCallback(
     async (customTicker?: string) => {
       const target = (customTicker ?? tickerInput).trim().toUpperCase();
@@ -120,6 +145,12 @@ export default function App() {
         setTickerData(data);
         setTickerTrace(traceId);
         setTickerLatency(latencyMs);
+        markBackendHealthy();
+        const resolvedSymbol =
+          typeof data.quote?.ticker === 'string' && data.quote.ticker
+            ? data.quote.ticker
+            : target;
+        void loadIntel(resolvedSymbol);
         loadApprovals();
         loadHealth();
       } catch (e) {
@@ -128,7 +159,7 @@ export default function App() {
         setTickerLoading(false);
       }
     },
-    [tickerInput, loadApprovals, loadHealth],
+    [tickerInput, loadIntel, loadApprovals, loadHealth, markBackendHealthy],
   );
 
   const refreshAll = useCallback(async () => {
@@ -157,6 +188,11 @@ export default function App() {
   const handleAsOfDateChange = (nextDate: string) => {
     setAsOfDate(nextDate);
     void loadBrief(false, nextDate);
+    const activeSym =
+      typeof tickerData?.quote?.ticker === 'string' && tickerData.quote.ticker
+        ? tickerData.quote.ticker
+        : tickerInput;
+    if (activeSym) void loadIntel(activeSym, nextDate);
   };
 
   const handleSelectTicker = (ticker: string) => {
@@ -241,7 +277,15 @@ export default function App() {
           </div>
         </div>
 
-        {/* Row 2: 3-Gate Hype vs. Reality Table & Cards */}
+        {/* Row 2: Deeper Market Intelligence Suite (Peers, Backtester, Tone Trend) */}
+        <QuantIntelSuite
+          data={intelData}
+          loading={intelLoading}
+          error={intelError}
+          onSelectTicker={handleSelectTicker}
+        />
+
+        {/* Row 3: 3-Gate Hype vs. Reality Table & Cards */}
         <TrendingRadar
           items={trendingItems}
           loading={trendingLoading}
