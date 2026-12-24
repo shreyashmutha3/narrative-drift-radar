@@ -94,6 +94,17 @@ export const api = {
     return requestJson<DailyMarketBrief>(`/brief/latest?${params.toString()}`);
   },
 
+  getSectorBrief: (
+    country: string,
+    sector: string,
+    refresh = true,
+    asOfDate?: string | null,
+  ) => {
+    const params = new URLSearchParams({ country, sector, refresh: String(refresh) });
+    if (asOfDate) params.set('as_of_date', asOfDate);
+    return requestJson<DailyMarketBrief>(`/brief/sector?${params.toString()}`);
+  },
+
   researchClaim: (payload: ResearchRequest) =>
     requestJson<ResearchResponse>('/research', {
       method: 'POST',

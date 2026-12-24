@@ -53,7 +53,11 @@ export default function App() {
   const [chartLoading, setChartLoading] = useState(false);
   const [chartError, setChartError] = useState<string | null>(null);
 
-  // Brief & Approvals
+  // Brief (Country + Sector + Live Auto-Update) & Approvals
+  const [briefCountry, setBriefCountry] = useState('All Global');
+  const [briefSector, setBriefSector] = useState('All Sectors');
+  const [briefLiveAuto, setBriefLiveAuto] = useState(true);
+  const [briefLastUpdated, setBriefLastUpdated] = useState('');
   const [brief, setBrief] = useState<DailyMarketBrief | null>(null);
   const [briefLoading, setBriefLoading] = useState(false);
   const [approvals, setApprovals] = useState<ApprovalRecord[]>([]);
@@ -110,11 +114,25 @@ export default function App() {
   }, [markBackendHealthy]);
 
   const loadBrief = useCallback(
-    async (refresh = false, customAsOf?: string) => {
+    async (
+      refresh = false,
+      customAsOf?: string,
+      customCountry?: string,
+      customSector?: string,
+    ) => {
       setBriefLoading(true);
+      const targetCountry = customCountry ?? briefCountry;
+      const targetSector = customSector ?? briefSector;
+      const targetDate = customAsOf ?? (asOfDate || null);
       try {
-        const { data } = await api.getBriefLatest(refresh, customAsOf ?? (asOfDate || null));
+        const { data } = await api.getSectorBrief(
+          targetCountry,
+          targetSector,
+          refresh,
+          targetDate,
+        );
         setBrief(data);
+        setBriefLastUpdated(new Date().toLocaleTimeString());
         markBackendHealthy();
       } catch {
         // leave current brief visible
@@ -122,7 +140,7 @@ export default function App() {
         setBriefLoading(false);
       }
     },
-    [asOfDate, markBackendHealthy],
+    [asOfDate, briefCountry, briefSector, markBackendHealthy],
   );
 
   const loadIntel = useCallback(
@@ -216,6 +234,27 @@ export default function App() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Optional 60-second live refresh for Country/Sector Bull-Bear Brief
+  useEffect(() => {
+    if (!briefLiveAuto) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadBrief(true);
+      }
+    }, 60000);
+    return () => window.clearInterval(id);
+  }, [briefLiveAuto, loadBrief]);
+
+  const handleCountryChange = (nextCountry: string) => {
+    setBriefCountry(nextCountry);
+    void loadBrief(true, undefined, nextCountry, briefSector);
+  };
+
+  const handleSectorChange = (nextSector: string) => {
+    setBriefSector(nextSector);
+    void loadBrief(true, undefined, briefCountry, nextSector);
+  };
 
   const handleAsOfDateChange = (nextDate: string) => {
     setAsOfDate(nextDate);
@@ -354,6 +393,13 @@ export default function App() {
             <AdversarialBrief
               brief={brief}
               loading={briefLoading}
+              country={briefCountry}
+              sector={briefSector}
+              liveAutoUpdate={briefLiveAuto}
+              lastUpdated={briefLastUpdated}
+              onCountryChange={handleCountryChange}
+              onSectorChange={handleSectorChange}
+              onToggleLive={() => setBriefLiveAuto((v) => !v)}
               onRefresh={() => void loadBrief(true)}
             />
           </div>

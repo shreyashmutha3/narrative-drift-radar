@@ -81,9 +81,8 @@ export const TrendingRadar: React.FC<TrendingRadarProps> = ({
         <div className="flex items-center gap-2">
           <Radar className="h-4 w-4 text-emerald-400" />
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-100">
-            3-Gate Hype vs. Reality Radar
+            Trending News: Real Impact vs. Hype
           </h2>
-          <span className="font-mono text-[10px] text-slate-500">GET /trending</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

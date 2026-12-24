@@ -79,9 +79,8 @@ export const TickerDeepDive: React.FC<TickerDeepDiveProps> = ({
         <div className="flex items-center gap-2">
           <Search className="h-4 w-4 text-blue-400" />
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-100">
-            Single-Name Quant Teardown
+            Single-Stock Deep Dive
           </h2>
-          <span className="font-mono text-[10px] text-slate-500">GET /analyze/{'{ticker}'}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <input

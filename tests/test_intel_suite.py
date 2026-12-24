@@ -174,3 +174,27 @@ def test_global_peer_groups_and_bare_stem_fallback(services: PlatformServices) -
     claims = services.ensure_live_news_for_ticker("ADANIPOWER.NS")
     assert len(claims) >= 1
     assert any("Adani Power" in c.summary for c in claims)
+
+
+def test_bull_bear_no_overlap_and_sector_brief_endpoints(services: PlatformServices) -> None:
+    """Bull Case must never include bearish NVDA bottleneck news; sector brief endpoints return 200."""
+    import asyncio
+
+    brief = asyncio.run(services.brief_generator.generate_brief(trace_id="no_overlap_test"))
+    assert all("packaging bottlenecks" not in p.claim.lower() for p in brief.bull_case)
+    assert all("…" not in p.claim[-2:] or not p.claim.endswith("potenti") for p in brief.bear_case)
+
+    app.dependency_overrides[get_services] = lambda: services
+    try:
+        client = TestClient(app)
+        filters = client.get("/brief/filters")
+        assert filters.status_code == 200
+        assert "India" in filters.json()["countries"]
+        assert "Power & Energy" in filters.json()["sectors"]
+
+        sec = client.get("/brief/sector?country=United+States&sector=AI+%26+Semiconductors")
+        assert sec.status_code == 200
+        assert "[United States · AI & Semiconductors]" in sec.json()["executive_summary"]
+        assert client.get("/brief/sector?as_of_date=bad-date").status_code == 400
+    finally:
+        app.dependency_overrides.clear()

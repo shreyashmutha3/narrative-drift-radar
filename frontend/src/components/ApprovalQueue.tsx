@@ -60,9 +60,8 @@ export const ApprovalQueue: React.FC<ApprovalQueueProps> = ({ approvals, onRefre
         <div className="flex items-center gap-2">
           <Shield className="h-4 w-4 text-amber-400" />
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-100">
-            Human-in-the-Loop Governance Gate
+            Alert Approvals
           </h2>
-          <span className="font-mono text-[10px] text-slate-500">POST /approve/{'{id}'}</span>
         </div>
         <span className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300 tabular-nums">
           {pending.length} PENDING

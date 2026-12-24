@@ -13,6 +13,19 @@ from app.core.logger import get_logger, get_telemetry
 logger = get_logger(__name__)
 
 
+def _clean_snippet(text: str, max_len: int = 240) -> str:
+    """Truncate cleanly at a sentence or word boundary without cutting words mid-token."""
+    clean = re.sub(r"\s+", " ", text).strip()
+    if len(clean) <= max_len:
+        return clean
+    clipped = clean[:max_len]
+    last_dot = clipped.rfind(". ")
+    if last_dot >= int(max_len * 0.55):
+        return clipped[: last_dot + 1].strip()
+    last_space = clipped.rfind(" ")
+    return (clipped[:last_space].rstrip(" ,;:-") + "…") if last_space > 40 else clipped + "…"
+
+
 class LLMClient:
     """Thin, observable async LLM wrapper with zero-key deterministic mock mode."""
 
@@ -172,27 +185,31 @@ class LLMClient:
             return "Insufficient recent market context to answer reliably"
 
         if "BULL-CASE" in system_prompt:
-            bull_cues = ("exceed", "reaffirmed", "beat", "sold out", "accelerates", "stabilize", "above", "expansion", "raised", "solid", "steady", "resilient")
-            chosen = [it for it in items if any(w in it[1].lower() for w in bull_cues)]
+            bull_cues = ("exceed", "reaffirmed", "beat", "sold out", "accelerates", "stabilize", "above", "expansion", "raised", "solid", "steady", "resilient", "rally", "surge", "record", "upgrade", "growth", "profit", "outperform", "bull")
+            bear_blockers = ("bottleneck", "cut ", "cuts ", "delay", "defect", "lawsuit", "litigation", "subpoena", "antitrust", "hedged", "cautioned", "soften", "throttling", "tariff", "warning", "warns", "deferred", "slip", "paused", "trims ", "trimmed", "lowered", "crash", "slump", "downgrade", "miss ", "plunge")
+            strict_bull = [
+                it for it in items
+                if any(w in it[1].lower() for w in bull_cues)
+                and not any(b in it[1].lower() for b in bear_blockers)
+            ]
+            chosen = strict_bull if strict_bull else [
+                it for it in items if not any(b in it[1].lower() for b in bear_blockers)
+            ]
             if not chosen:
-                chosen = items[:2]
-            return "\n".join(f"- {snippet.strip()[:260]} {cite}" for cite, snippet in chosen[:4])
+                return ""
+            return "\n".join(f"- {_clean_snippet(snippet, 230)} {cite}" for cite, snippet in chosen[:4])
 
         if "BEAR / RED-TEAM" in system_prompt:
-            bear_cues = ("bottleneck", "cut", "delay", "defect", "lawsuit", "subpoena", "antitrust", "hedged", "cautioned", "soften", "throttling", "tariff", "warning", "warns", "deferred", "slip", "paused", "uncertainty")
+            bear_cues = ("bottleneck", "cut ", "cuts ", "delay", "defect", "lawsuit", "litigation", "subpoena", "antitrust", "hedged", "cautioned", "soften", "throttling", "tariff", "warning", "warns", "deferred", "slip", "paused", "uncertainty", "trims ", "trimmed", "lowered", "crash", "slump", "downgrade", "miss ", "plunge", "risk", "fall", "drop")
             chosen = [it for it in items if any(w in it[1].lower() for w in bear_cues)]
             if not chosen:
-                chosen = items[-2:]
-            return "\n".join(f"- {snippet.strip()[:260]} {cite}" for cite, snippet in chosen[:4])
+                return ""
+            return "\n".join(f"- {_clean_snippet(snippet, 230)} {cite}" for cite, snippet in chosen[:4])
 
         # Standard RAG synthesis: combine top evidence lines preserving exact inline citations
         lines = []
         for cite, snippet in items[:4]:
-            clean_snip = snippet.strip()
-            # Keep the most informative ~220 chars
-            if len(clean_snip) > 220:
-                clean_snip = clean_snip[:217].rsplit(" ", 1)[0] + "..."
-            lines.append(f"- {clean_snip} {cite}")
+            lines.append(f"- {_clean_snippet(snippet, 220)} {cite}")
 
         drift_match = re.search(r"DRIFT_CONTEXT:\s*(.+)", user_prompt)
         summary = "Based on verified point-in-time market sources:\n" + "\n".join(lines)
