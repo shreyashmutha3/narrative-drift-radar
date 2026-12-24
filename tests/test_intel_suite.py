@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.pipelines.chart_analysis import build_chart_analysis_from_ohlcv
 from app.pipelines.intel_suite import (
     build_peer_comparison,
     compute_events_from_ohlcv,
@@ -82,6 +83,58 @@ def test_peer_comparison_and_intel_endpoints(services: PlatformServices) -> None
         assert client.get("/tone-history/AMD?as_of_date=bad-date").status_code == 400
         assert client.get("/peers/NVDA").status_code == 200
         assert client.get("/backtest/NVDA").status_code == 200
+        assert client.get("/chart/NVDA?range=3mo").status_code == 200
+        assert client.get("/chart/NVDA?range=99y").status_code == 422
+        assert client.get("/chart/INVALID%20TICKER").status_code == 400
         assert client.get("/intel/INVALID%20TICKER").status_code == 400
     finally:
         app.dependency_overrides.clear()
+
+
+def test_chart_analysis_detects_spikes_news_and_pit_cutoff(services: PlatformServices) -> None:
+    """Verify volume spike detection, bearish-vs-up divergence, silent spike & as_of_date cutoff."""
+    # Build 30 weekday-like dates covering Dec 2026
+    dates = [f"2026-11-{d:02d}" for d in range(15, 31)] + [f"2026-12-{d:02d}" for d in range(1, 25)]
+    closes = [140.0] * len(dates)
+    volumes = [1_000_000.0] * len(dates)
+
+    # Silent spike on Dec 10 (no NVDA article that day)
+    idx_silent = dates.index("2026-12-10")
+    closes[idx_silent] = 143.0
+    volumes[idx_silent] = 2_400_000.0
+
+    # Divergence anomaly on Dec 23 (bearish/hedged NVDA packaging article + +2.8% jump on 2.6x vol)
+    idx_div = dates.index("2026-12-23")
+    closes[idx_div] = 147.0
+    volumes[idx_div] = 2_600_000.0
+
+    # Without cutoff: sees both Dec 23 divergence and Dec 10 silent spike
+    claims_full = services.ledger.get_claims(entity="NVDA")
+    chart = build_chart_analysis_from_ohlcv(
+        ticker="NVDA",
+        dates=dates,
+        closes=closes,
+        volumes=volumes,
+        claims=claims_full,
+        chart_range="3mo",
+        currency="USD",
+    )
+    assert chart.spike_days_count >= 2
+    assert chart.news_events_count >= 1
+    by_date = {c.date: c for c in chart.candles}
+    assert by_date["2026-12-10"].diagnosis == "silent_volume_spike"
+    assert by_date["2026-12-23"].diagnosis == "divergence_anomaly"
+
+    # With as_of_date=2026-12-12: Dec 23 bar & news MUST NOT leak
+    cutoff = datetime(2026, 12, 12, 23, 59, 59, tzinfo=timezone.utc)
+    claims_pit = services.ledger.get_claims(entity="NVDA", as_of_date=cutoff)
+    chart_pit = build_chart_analysis_from_ohlcv(
+        ticker="NVDA",
+        dates=dates,
+        closes=closes,
+        volumes=volumes,
+        claims=claims_pit,
+        chart_range="3mo",
+        as_of_date=cutoff,
+    )
+    assert all(c.date <= "2026-12-12" for c in chart_pit.candles)

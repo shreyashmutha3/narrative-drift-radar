@@ -2,6 +2,8 @@ import type {
   ApprovalDecisionRequest,
   ApprovalDecisionResponse,
   ApprovalRecord,
+  ChartAnalysisResponse,
+  ChartRange,
   DailyMarketBrief,
   HealthResponse,
   QuantIntelResponse,
@@ -123,5 +125,13 @@ export const api = {
     if (asOfDate) params.set('as_of_date', asOfDate);
     const qs = params.toString() ? `?${params.toString()}` : '';
     return requestJson<QuantIntelResponse>(`/intel/${encodeURIComponent(ticker.trim().toUpperCase())}${qs}`);
+  },
+
+  getChartAnalysis: (ticker: string, range: ChartRange = '3mo', asOfDate?: string | null) => {
+    const params = new URLSearchParams({ range });
+    if (asOfDate) params.set('as_of_date', asOfDate);
+    return requestJson<ChartAnalysisResponse>(
+      `/chart/${encodeURIComponent(ticker.trim().toUpperCase())}?${params.toString()}`,
+    );
   },
 };

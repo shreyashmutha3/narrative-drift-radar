@@ -3,6 +3,7 @@ import { AdversarialBrief } from './components/AdversarialBrief';
 import { ApprovalQueue } from './components/ApprovalQueue';
 import { DivergenceQuadrant } from './components/DivergenceQuadrant';
 import { FactCheckLab } from './components/FactCheckLab';
+import { LiveChartAnalysis } from './components/LiveChartAnalysis';
 import { QuantIntelSuite } from './components/QuantIntelSuite';
 import { QuantOverviewStrip } from './components/QuantOverviewStrip';
 import { TickerDeepDive } from './components/TickerDeepDive';
@@ -11,6 +12,8 @@ import { TrendingRadar } from './components/TrendingRadar';
 import { API_BASE, IS_REMOTE_API, api } from './lib/api';
 import type {
   ApprovalRecord,
+  ChartAnalysisResponse,
+  ChartRange,
   DailyMarketBrief,
   HealthResponse,
   QuantIntelResponse,
@@ -43,6 +46,12 @@ export default function App() {
   const [intelData, setIntelData] = useState<QuantIntelResponse | null>(null);
   const [intelLoading, setIntelLoading] = useState(false);
   const [intelError, setIntelError] = useState<string | null>(null);
+
+  // Live Chart Analysis (Price + MA20/MA50 + Volume Spikes + News Overlay)
+  const [chartRange, setChartRange] = useState<ChartRange>('3mo');
+  const [chartData, setChartData] = useState<ChartAnalysisResponse | null>(null);
+  const [chartLoading, setChartLoading] = useState(false);
+  const [chartError, setChartError] = useState<string | null>(null);
 
   // Brief & Approvals
   const [brief, setBrief] = useState<DailyMarketBrief | null>(null);
@@ -134,6 +143,28 @@ export default function App() {
     [asOfDate, markBackendHealthy],
   );
 
+  const loadChart = useCallback(
+    async (ticker: string, rangeOverride?: ChartRange, customAsOf?: string) => {
+      if (!ticker.trim()) return;
+      setChartLoading(true);
+      setChartError(null);
+      try {
+        const { data } = await api.getChartAnalysis(
+          ticker,
+          rangeOverride ?? chartRange,
+          customAsOf ?? (asOfDate || null),
+        );
+        setChartData(data);
+        markBackendHealthy();
+      } catch (e) {
+        setChartError(e instanceof Error ? e.message : 'Failed to load live chart');
+      } finally {
+        setChartLoading(false);
+      }
+    },
+    [chartRange, asOfDate, markBackendHealthy],
+  );
+
   const runAnalyzeTicker = useCallback(
     async (customTicker?: string) => {
       const target = (customTicker ?? tickerInput).trim().toUpperCase();
@@ -151,6 +182,7 @@ export default function App() {
             ? data.quote.ticker
             : target;
         void loadIntel(resolvedSymbol);
+        void loadChart(resolvedSymbol);
         loadApprovals();
         loadHealth();
       } catch (e) {
@@ -159,7 +191,7 @@ export default function App() {
         setTickerLoading(false);
       }
     },
-    [tickerInput, loadIntel, loadApprovals, loadHealth, markBackendHealthy],
+    [tickerInput, loadIntel, loadChart, loadApprovals, loadHealth, markBackendHealthy],
   );
 
   const refreshAll = useCallback(async () => {
@@ -192,7 +224,19 @@ export default function App() {
       typeof tickerData?.quote?.ticker === 'string' && tickerData.quote.ticker
         ? tickerData.quote.ticker
         : tickerInput;
-    if (activeSym) void loadIntel(activeSym, nextDate);
+    if (activeSym) {
+      void loadIntel(activeSym, nextDate);
+      void loadChart(activeSym, chartRange, nextDate);
+    }
+  };
+
+  const handleChartRangeChange = (nextRange: ChartRange) => {
+    setChartRange(nextRange);
+    const activeSym =
+      typeof tickerData?.quote?.ticker === 'string' && tickerData.quote.ticker
+        ? tickerData.quote.ticker
+        : tickerInput;
+    if (activeSym) void loadChart(activeSym, nextRange);
   };
 
   const handleSelectTicker = (ticker: string) => {
@@ -276,6 +320,15 @@ export default function App() {
             />
           </div>
         </div>
+
+        {/* Row 1.5: Live Interactive Chart Analysis (Price + MA20/50 + Volume Spikes + News Pins) */}
+        <LiveChartAnalysis
+          data={chartData}
+          range={chartRange}
+          onRangeChange={handleChartRangeChange}
+          loading={chartLoading}
+          error={chartError}
+        />
 
         {/* Row 2: Deeper Market Intelligence Suite (Peers, Backtester, Tone Trend) */}
         <QuantIntelSuite

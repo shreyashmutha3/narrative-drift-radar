@@ -8,11 +8,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.core.logger import get_telemetry
 from app.core.schemas import (
+    ChartAnalysisResponse,
     EventBacktestResponse,
     PeerComparisonResponse,
     QuantIntelResponse,
     ToneHistoryResponse,
 )
+from app.pipelines.chart_analysis import ChartRange, get_live_chart_analysis
 from app.pipelines.intel_suite import (
     build_peer_comparison,
     build_quant_intel_bundle,
@@ -102,6 +104,26 @@ def get_peer_comparison(
         market_data=services.market_data,
         drift_detector=services.drift_detector,
         ticker=norm,
+        as_of_date=as_of_dt,
+        trace_id=get_telemetry().trace_id,
+    )
+
+
+@router.get("/chart/{ticker}", response_model=ChartAnalysisResponse)
+def get_chart_analysis(
+    ticker: str,
+    range: ChartRange = Query(default="3mo", description="Chart window: 1mo | 3mo | 6mo | 1y"),
+    as_of_date: str | None = Query(default=None),
+    services: PlatformServices = Depends(get_services),
+) -> ChartAnalysisResponse:
+    """Return live price/MA20/MA50 chart with abnormal volume spike detection and news overlay."""
+    norm = _validate_ticker(ticker)
+    as_of_dt = _safe_as_of(as_of_date)
+    return get_live_chart_analysis(
+        ledger=services.ledger,
+        market_data=services.market_data,
+        ticker=norm,
+        chart_range=range,
         as_of_date=as_of_dt,
         trace_id=get_telemetry().trace_id,
     )

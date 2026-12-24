@@ -350,3 +350,62 @@ export interface QuantIntelResponse {
   peers: PeerComparisonResponse;
   trace_id: string;
 }
+
+// ---------------------------------------------------------------------------
+// Live Chart Analysis (Price + Volume Spike Detection + News Overlay)
+// ---------------------------------------------------------------------------
+
+export type ChartRange = '1mo' | '3mo' | '6mo' | '1y';
+export type ChartDiagnosis =
+  | 'news_confirmed'
+  | 'divergence_anomaly'
+  | 'silent_volume_spike'
+  | 'news_only';
+
+export interface ChartEventSignal {
+  date: string;
+  diagnosis: ChartDiagnosis;
+  day_return_pct: number;
+  volume_ratio: number;
+  volume_level: 'normal' | 'elevated' | 'spike';
+  news_direction?: ClaimDirection | null;
+  news_headline?: string | null;
+  news_publisher?: string | null;
+  note: string;
+}
+
+export interface ChartCandle {
+  date: string;
+  close: number;
+  volume: number;
+  daily_return_pct: number;
+  ma20?: number | null;
+  ma50?: number | null;
+  avg_volume_20d?: number | null;
+  volume_ratio: number;
+  volume_zscore: number;
+  volume_level: 'normal' | 'elevated' | 'spike';
+  news_count: number;
+  news_direction?: ClaimDirection | null;
+  news_headline?: string | null;
+  news_publisher?: string | null;
+  diagnosis?: ChartDiagnosis | null;
+}
+
+export interface ChartAnalysisResponse {
+  ticker: string;
+  range: ChartRange;
+  currency: string;
+  data_source: string;
+  as_of_date?: string | null;
+  latest_close?: number | null;
+  period_return_pct?: number | null;
+  trend_status: 'uptrend' | 'downtrend' | 'sideways' | 'insufficient_data';
+  spike_days_count: number;
+  elevated_days_count: number;
+  news_events_count: number;
+  verdict_summary: string;
+  candles: ChartCandle[];
+  key_events: ChartEventSignal[];
+  trace_id: string;
+}

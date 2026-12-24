@@ -557,3 +557,62 @@ class QuantIntelResponse(BaseModel):
     backtest: EventBacktestResponse
     peers: PeerComparisonResponse
     trace_id: str = ""
+
+
+# ---------------------------------------------------------------------------
+# Live Chart Analysis (Price + Volume Spike Detection + News Overlay)
+# ---------------------------------------------------------------------------
+
+
+class ChartEventSignal(BaseModel):
+    """Diagnosed news or abnormal volume event pinned to a trading date."""
+
+    date: str
+    diagnosis: Literal["news_confirmed", "divergence_anomaly", "silent_volume_spike", "news_only"]
+    day_return_pct: float
+    volume_ratio: float
+    volume_level: Literal["normal", "elevated", "spike"]
+    news_direction: ClaimDirection | None = None
+    news_headline: str | None = None
+    news_publisher: str | None = None
+    note: str
+
+
+class ChartCandle(BaseModel):
+    """Single daily bar enriched with MA20/MA50, volume anomaly level, and news overlay."""
+
+    date: str
+    close: float
+    volume: int
+    daily_return_pct: float
+    ma20: float | None = None
+    ma50: float | None = None
+    avg_volume_20d: int | None = None
+    volume_ratio: float = 1.0
+    volume_zscore: float = 0.0
+    volume_level: Literal["normal", "elevated", "spike"] = "normal"
+    news_count: int = 0
+    news_direction: ClaimDirection | None = None
+    news_headline: str | None = None
+    news_publisher: str | None = None
+    diagnosis: Literal["news_confirmed", "divergence_anomaly", "silent_volume_spike", "news_only"] | None = None
+
+
+class ChartAnalysisResponse(BaseModel):
+    """Full live chart analysis payload for GET /chart/{ticker}."""
+
+    ticker: str
+    range: Literal["1mo", "3mo", "6mo", "1y"] = "3mo"
+    currency: str = "USD"
+    data_source: str
+    as_of_date: str | None = None
+    latest_close: float | None = None
+    period_return_pct: float | None = None
+    trend_status: Literal["uptrend", "downtrend", "sideways", "insufficient_data"] = "insufficient_data"
+    spike_days_count: int = 0
+    elevated_days_count: int = 0
+    news_events_count: int = 0
+    verdict_summary: str
+    candles: list[ChartCandle] = Field(default_factory=list)
+    key_events: list[ChartEventSignal] = Field(default_factory=list)
+    trace_id: str = ""

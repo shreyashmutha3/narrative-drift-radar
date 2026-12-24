@@ -23,6 +23,7 @@ export default defineConfig({
       '/tone-history': { target: BACKEND_TARGET, changeOrigin: true },
       '/backtest': { target: BACKEND_TARGET, changeOrigin: true },
       '/peers': { target: BACKEND_TARGET, changeOrigin: true },
+      '/chart': { target: BACKEND_TARGET, changeOrigin: true },
     },
   },
 });
